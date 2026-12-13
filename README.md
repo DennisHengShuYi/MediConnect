@@ -9,6 +9,7 @@ built twice from the same design: once in **Spring Boot** and once in **OSGi** (
 - [How the modules work together](#how-the-modules-work-together)
 - [Where your code and tests go](#where-your-code-and-tests-go)
 - [Working on your module](#working-on-your-module)
+- [Pull request rules](#pull-request-rules)
 - [Rules everyone follows](#rules-everyone-follows)
 - [Progress](#progress)
 - [Running the project](#running-the-project)
@@ -107,11 +108,46 @@ Your module can only use `mediconnect-api`. Using another module's class directl
    `class DoctorServiceImpl implements IDoctorService`.
 4. If you need a module that is not finished, write a small fake class that implements its interface
    and returns sample data, in your `fake` test package. Delete it when the real one is ready.
-5. Work on your own branch, open a pull request into `main`, and tick your use cases under
-   [Progress](#progress) in the same pull request.
+5. Work on your own branch and tick your use cases under [Progress](#progress). Then open a pull
+   request, following the [pull request rules](#pull-request-rules).
 
 **Changing an interface:** other members' code depends on it, so agree on the change in the group
 first. Then update the interface, this README and the report together.
+
+## Pull request rules
+
+GitHub enforces these on `main`, for everyone:
+
+| Rule | What it means for you |
+|---|---|
+| No direct pushes | Every change goes through a pull request. Force pushes and deleting `main` are blocked too. |
+| The check must pass | `build-and-test` builds every module and runs every test. A red cross blocks the merge. |
+| Your branch must be up to date | If `main` has changed, click **Update branch** on your pull request and wait for the check again. |
+| Comments must be resolved | Answer or fix each review comment, then click **Resolve conversation**. |
+| Only the repository owner merges | When your pull request is ready, ask @DennisHengShuYi to merge it. |
+
+From start to finish:
+
+1. Start from the latest `main`:
+   ```
+   git switch main
+   git pull
+   git switch -c feat/doctor-search
+   ```
+2. Write your code and its tests, then run `.\mvnw.cmd verify` (`bash ./mvnw verify` on macOS or Linux).
+   This is the same build the check runs. The database must be running, see
+   [Running the project](#running-the-project).
+3. Commit only your own files, then push your branch:
+   ```
+   git add spring/doctor README.md
+   git commit -m "feat: search doctors by specialization"
+   git push -u origin feat/doctor-search
+   ```
+4. Open a pull request into `main` on GitHub. If the check fails, fix it and push again to the same
+   branch. The check restarts by itself.
+
+Do not rename the `build-and-test` job in `.github/workflows/ci.yml`. GitHub looks for that exact name,
+so renaming it blocks every merge.
 
 ## Rules everyone follows
 
