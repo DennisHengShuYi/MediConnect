@@ -4,6 +4,7 @@ A telehealth platform where patients find a doctor, book an online consultation,
 prescriptions and bills. It is the WIF3006 Component-Based Software Engineering project of Group 21,
 built twice from the same design: once in **Spring Boot** and once in **OSGi** (Apache Karaf).
 
+- [Read this first](#read-this-first)
 - [Where the project is now](#where-the-project-is-now)
 - [Modules](#modules)
 - [How the modules work together](#how-the-modules-work-together)
@@ -13,6 +14,16 @@ built twice from the same design: once in **Spring Boot** and once in **OSGi** (
 - [Rules everyone follows](#rules-everyone-follows)
 - [Progress](#progress)
 - [Running the project](#running-the-project)
+
+## Read this first
+
+- **Run Karaf on Java 17.** The modules do not start on Java 11, which the official `apache/karaf` Docker
+  image uses. See [Running the project](#running-the-project).
+- **Test names matter.** End them in `Test`, or in `IT` for tests in `spring/app` that cover several
+  modules. Maven can skip other names without any warning. See
+  [Where your code and tests go](#where-your-code-and-tests-go).
+- **OSGi database access is not set up yet.** Agree on one approach as a group before anyone starts on
+  it, then write the decision in `docs/`.
 
 ## Where the project is now
 
@@ -93,7 +104,7 @@ The OSGi version is the same, under `osgi/doctor/` and `com.mediconnect.osgi.doc
 | One class in your module | `src/test/java/` in your module, same package as the class | `DoctorServiceImplTest` |
 | Several modules working together | `spring/app/src/test/java/` | `BookingFlowIT` |
 
-The names matter: Maven only runs classes ending in `Test`, and classes ending in `IT` in `spring/app`.
+Use these name endings, or Maven can skip your test without any warning.
 Every pull request runs all of them automatically. If the check fails, download `test-reports` from the
 run to see which test broke.
 
@@ -246,8 +257,8 @@ You need JDK 17 and Docker Desktop. The commands are for Windows PowerShell. On 
 
 **Install the OSGi version**
 
-1. Use Karaf 4.4 **running on Java 17**. On Java 11 the modules will not start, because
-   `mediconnect-api` uses Java records. The official `apache/karaf` Docker image uses Java 11.
+1. Use Karaf 4.4 **running on Java 17**. On Java 11 the modules do not start, because
+   `mediconnect-api` uses Java records.
 2. After `verify`, copy the `.kar` file from `osgi/features/target/` into Karaf's `deploy` folder. The
    first install needs an internet connection.
 3. In the Karaf console, `bundle:list` should show every MediConnect module as `Active`.
