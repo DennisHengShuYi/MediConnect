@@ -1,0 +1,8 @@
+# Shell scripts need LF to run on macOS and Linux, even when checked out on Windows.
+mvnw text eol=lf
+*.sh text eol=lf
+
+# Windows scripts need CRLF.
+*.cmd text eol=crlf
+
+*.jar binary

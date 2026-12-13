@@ -1,0 +1,26 @@
+# The database everyone uses for local development. CI uses this file too.
+#   Start:             docker compose up -d --wait
+#   Stop:              docker compose down
+#   Delete all data:   docker compose down -v
+name: mediconnect
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      # Local development only. Never use this password anywhere else.
+      MYSQL_ROOT_PASSWORD: mediconnect
+    ports:
+      # 3307, so it does not clash with a MySQL already installed on 3306.
+      # 127.0.0.1, so other computers on the network cannot reach it.
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pmediconnect"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  mysql-data:
