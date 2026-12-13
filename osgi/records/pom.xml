@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<parent>
+		<groupId>com.mediconnect.osgi</groupId>
+		<artifactId>mediconnect-osgi</artifactId>
+		<version>1.0.0-SNAPSHOT</version>
+	</parent>
+
+	<artifactId>mediconnect-osgi-records</artifactId>
+	<packaging>bundle</packaging>
+	<name>MediConnect OSGi: Medical Records</name>
+
+	<!-- Add libraries that only this module needs here. -->
+
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.apache.felix</groupId>
+				<artifactId>maven-bundle-plugin</artifactId>
+				<configuration>
+					<instructions>
+						<Bundle-SymbolicName>mediconnect.records</Bundle-SymbolicName>
+						<!-- Nothing is exported: other modules use this one through mediconnect-api. -->
+						<Private-Package>com.mediconnect.osgi.records.*</Private-Package>
+					</instructions>
+				</configuration>
+			</plugin>
+		</plugins>
+	</build>
+</project>
