@@ -1,5 +1,6 @@
 package com.mediconnect.spring;
 
+import com.mediconnect.api.ErrorCode;
 import com.mediconnect.api.MediConnectException;
 
 import org.slf4j.Logger;
@@ -12,6 +13,8 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
@@ -40,6 +43,18 @@ public class ApiErrorHandler extends ResponseEntityExceptionHandler {
                         "Something went wrong. Please try again."));
     }
 
+    /** Without this, a missing token would be 400, because Spring sees it as a missing header. */
+    @Override
+    protected ResponseEntity<Object> handleServletRequestBindingException(ServletRequestBindingException e,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        if (e instanceof MissingRequestHeaderException missing
+                && HttpHeaders.AUTHORIZATION.equalsIgnoreCase(missing.getHeaderName())) {
+            return ResponseEntity.status(ErrorCode.UNAUTHENTICATED.httpStatus())
+                    .body(new ErrorResponse(ErrorCode.UNAUTHENTICATED.name(), "Please sign in."));
+        }
+        return super.handleServletRequestBindingException(e, headers, status, request);
+    }
+
     /** Errors that Spring finds before your controller runs, such as broken JSON. */
     @Override
     protected ResponseEntity<Object> handleExceptionInternal(Exception e, Object body, HttpHeaders headers,
@@ -52,7 +67,8 @@ public class ApiErrorHandler extends ResponseEntityExceptionHandler {
     }
 
     private static String codeOf(HttpStatusCode status) {
-        return status.isSameCodeAs(HttpStatus.BAD_REQUEST) ? "VALIDATION" : HttpStatus.valueOf(status.value()).name();
+        return status.isSameCodeAs(HttpStatus.BAD_REQUEST) ? ErrorCode.VALIDATION.name()
+                : HttpStatus.valueOf(status.value()).name();
     }
 
     private static String messageFor(Exception e, HttpStatusCode status) {

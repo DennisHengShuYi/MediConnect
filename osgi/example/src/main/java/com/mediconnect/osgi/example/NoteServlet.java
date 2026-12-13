@@ -33,7 +33,7 @@ public class NoteServlet extends JsonServlet {
     private final transient INoteService notes;
 
     @Activate
-    public NoteServlet(@Reference INoteService notes) {
+    public NoteServlet(@Reference(name = "notes") INoteService notes) {
         this.notes = notes;
     }
 

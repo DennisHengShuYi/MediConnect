@@ -29,9 +29,13 @@ public class NoteServiceImpl implements INoteService {
 
     private final DataSource database;
 
-    /** Karaf passes in the shared database. Ask for another module in the same way, without a target. */
+    /**
+     * Karaf passes in the shared database. Ask for another module in the same way, without a target. The
+     * name is what {@code bundle:diag} shows when something is missing.
+     */
     @Activate
-    public NoteServiceImpl(@Reference(target = "(osgi.jndi.service.name=mediconnect)") DataSource database) {
+    public NoteServiceImpl(@Reference(name = "database", target = "(osgi.jndi.service.name=mediconnect)")
+            DataSource database) {
         this.database = database;
         createTable();
     }

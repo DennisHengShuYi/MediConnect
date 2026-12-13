@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Checks the error format with a small controller that exists only here. */
@@ -48,6 +49,14 @@ class ApiErrorHandlerTest {
         @GetMapping("/visits/{id}")
         Long get(@PathVariable Long id) {
             return id;
+        }
+
+        @GetMapping("/signed-in")
+        void signedIn(@RequestHeader("Authorization") String token) {
+        }
+
+        @GetMapping("/other-header")
+        void otherHeader(@RequestHeader("X-Other") String value) {
         }
 
         @PostMapping("/visits")
@@ -80,6 +89,16 @@ class ApiErrorHandlerTest {
     @Test
     void rejectsAnIdThatIsNotANumber() throws Exception {
         assertError(get("/visits/abc"), 400, "VALIDATION", "The request is not valid.");
+    }
+
+    @Test
+    void asksToSignInWhenTheTokenIsMissing() throws Exception {
+        assertError(get("/signed-in"), 401, "UNAUTHENTICATED", "Please sign in.");
+    }
+
+    @Test
+    void rejectsARequestWithoutAnotherHeader() throws Exception {
+        assertError(get("/other-header"), 400, "VALIDATION", "The request is not valid.");
     }
 
     @Test

@@ -10,8 +10,10 @@ built twice from the same design: once in **Spring Boot** and once in **OSGi** (
 - [How the modules work together](#how-the-modules-work-together)
 - [Where your code and tests go](#where-your-code-and-tests-go)
 - [Working on your module](#working-on-your-module)
+- [Copying the OSGi example](#copying-the-osgi-example)
 - [Pull request rules](#pull-request-rules)
 - [Rules everyone follows](#rules-everyone-follows)
+- [Web request rules](#web-request-rules)
 - [Progress](#progress)
 - [Running the project](#running-the-project)
 
@@ -22,8 +24,9 @@ built twice from the same design: once in **Spring Boot** and once in **OSGi** (
 - **Test names matter.** End them in `Test`, or in `IT` for tests in `spring/app` that cover several
   modules. Maven can skip other names without any warning. See
   [Where your code and tests go](#where-your-code-and-tests-go).
-- **OSGi database access is not set up yet.** Agree on one approach as a group before anyone starts on
-  it, then write the decision in `docs/`.
+- **Start your OSGi module from the example.** `osgi/example` is a small working module with a web
+  address, a service, a database table and tests. See
+  [Copying the OSGi example](#copying-the-osgi-example).
 
 ## Where the project is now
 
@@ -32,6 +35,8 @@ built twice from the same design: once in **Spring Boot** and once in **OSGi** (
 | `mediconnect-api/` | The agreed interfaces between the five modules. It has method names, inputs and outputs, but no working code. |
 | `spring/` | The Spring Boot version: one folder per module, plus `app/`, which starts them together. The modules are empty so far. |
 | `osgi/` | The OSGi version: one folder per module, plus `features/`, which installs them in Karaf. The modules are empty so far. |
+| `osgi/common/` | Web code every OSGi module uses: JSON, the sign-in token and errors. No business rules go here. |
+| `osgi/example/` | A working OSGi module to copy from. It is not part of MediConnect. |
 | `legacy-doctor-app/` | The original Doctor-APP, kept for reference. Copy what you need into your module. Delete this folder when everything has been rebuilt. |
 | `docs/` | Diagrams and decisions. |
 
@@ -108,7 +113,8 @@ Use these name endings, or Maven can skip your test without any warning.
 Every pull request runs all of them automatically. If the check fails, download `test-reports` from the
 run to see which test broke.
 
-Your module can only use `mediconnect-api`. Using another module's class directly does not compile.
+Your module can only use `mediconnect-api` and, in OSGi, `osgi/common`. Using another module's class
+directly does not compile.
 
 ## Working on your module
 
@@ -124,6 +130,38 @@ Your module can only use `mediconnect-api`. Using another module's class directl
 
 **Changing an interface:** other members' code depends on it, so agree on the change in the group
 first. Then update the interface, this README and the report together.
+
+## Copying the OSGi example
+
+The example saves notes. Read its files in this order, and copy the parts you need into your module:
+
+| File | Shows how to |
+|---|---|
+| `NoteServlet` | Answer web requests. Like a `@RestController` in Spring Boot. |
+| `NoteServiceImpl` | Create your table, and read and write it. Like a `@Service` and its repository. |
+| `NoteServiceImplTest` | Test your SQL with a database in memory, so you need no MySQL. |
+| `NoteServletTest` | Test your web class with a fake service. |
+
+Things to know:
+
+- **Ask for what you need in the constructor**, with `@Activate` on the constructor and
+  `@Reference(name = "...")` on each parameter. Karaf passes in the database and the other modules.
+- **Your component waits until everything it asks for exists.** If you ask for `IAuthService` and Module 1
+  is not finished, Karaf shows your module as `Waiting` and its addresses answer 404. Until then, test
+  with a fake.
+- **Check who is signed in first.** The example has no sign-in. In your module, start every method with
+  `auth.requireUser(requireToken(request))`, or `requireRole` when only some roles are allowed.
+- **Each OSGi module creates its own tables when it starts.** Both versions use the same database, so use
+  the same names as Spring Boot: the class `DoctorLeave` is the table `doctor_leave`, and the field
+  `startDate` is the column `start_date`.
+- **Libraries go in your module's `pom.xml` only.** The build also adds them to Karaf, and fails if Karaf
+  cannot install your module. The end of the `Unable to resolve` message names what is missing.
+
+To see the example running, see [Running the project](#running-the-project).
+
+**Delete the example before submission.** Delete the `osgi/example` folder, then remove its entries from
+`osgi/pom.xml`, `osgi/features/pom.xml` and `osgi/features/src/main/feature/feature.xml`. Search for
+`example` in those files to find them. Run `.\mvnw.cmd verify` to check that nothing was missed.
 
 ## Pull request rules
 
@@ -172,7 +210,57 @@ so renaming it blocks every merge.
 | Needs Reschedule | A flag on a `BOOKED` appointment, not a status. |
 | Consultation fee | RM 200 to RM 2,000. The default is RM 200. |
 | Money | `BigDecimal`, never `double`. |
-| Errors | Throw `MediConnectException` with an `ErrorCode`. The controller returns the HTTP status from that code. |
+| Errors | Throw `MediConnectException` with an `ErrorCode`. Do not catch it: shared code turns it into the answer described in [Web request rules](#web-request-rules). |
+
+## Web request rules
+
+Both versions use the same addresses and answers, so the same Postman requests work on both. Only the port
+differs: 8080 for Spring Boot and 8181 for OSGi.
+
+| Topic | Rule |
+|---|---|
+| Addresses | Start with `/api/` and use plural names, for example `/api/doctors/5/leaves`. |
+| Reading | `GET` |
+| Creating, or doing an action | `POST`, for example `POST /api/appointments/7/cancel` |
+| Changing | `PUT` |
+| Removing | `DELETE` |
+| Sign-in token | In the `Authorization` header, as `Bearer <token>`. Never in the address. |
+| Who is asking | Take the user from the token. Never trust a user ID sent in the request for this. |
+| Success | 200 with data, 201 when something was created, 204 when there is nothing to send back |
+| Dates | `2026-12-14` and `2026-12-14T09:30:00` |
+
+**Errors** always look like this, with the matching HTTP status:
+
+```json
+{ "code": "NOT_FOUND", "message": "This doctor does not exist." }
+```
+
+| Status | Code | When |
+|---:|---|---|
+| 400 | `VALIDATION` | Something in the request is missing or wrong |
+| 401 | `UNAUTHENTICATED` | The token is missing, or no longer valid |
+| 403 | `FORBIDDEN` | Signed in, but not allowed to do this |
+| 404 | `NOT_FOUND` | It does not exist |
+| 405 | `METHOD_NOT_ALLOWED` | The address does not support this action, such as `DELETE` |
+| 409 | `CONFLICT` | It clashes with something, such as a time slot that is already taken |
+| 500 | `INTERNAL_SERVER_ERROR` | A bug or a database problem. The details are only in the log. |
+
+You throw `MediConnectException` for 400, 401, 403, 404 and 409. `ApiErrorHandler` (Spring Boot) and
+`JsonServlet` (OSGi) do the rest. An address that no module has is answered by the web server in its own
+format.
+
+To read the token in Spring Boot, use `@RequestHeader("Authorization")` and remove `Bearer ` before you pass
+it to `IAuthService`. In OSGi, `requireToken(request)` does both.
+
+**Each module has its own addresses**, so nobody clashes:
+
+| Module | Addresses under `/api/` |
+|---|---|
+| 1 User Management | `auth`, `users` |
+| 2 Doctor Management | `doctors` |
+| 3 Appointment Management | `appointments`, `notifications` |
+| 4 Medical Records | `records`, `allergies` |
+| 5 Prescription & Billing | `prescriptions`, `bills`, `revenue` |
 
 ## Progress
 
@@ -257,11 +345,37 @@ You need JDK 17 and Docker Desktop. The commands are for Windows PowerShell. On 
 
 **Install the OSGi version**
 
-1. Use Karaf 4.4 **running on Java 17**. On Java 11 the modules do not start, because
-   `mediconnect-api` uses Java records.
-2. After `verify`, copy the `.kar` file from `osgi/features/target/` into Karaf's `deploy` folder. The
-   first install needs an internet connection.
-3. In the Karaf console, `bundle:list` should show every MediConnect module as `Active`.
+1. Download [Karaf 4.4.12](https://repo1.maven.org/maven2/org/apache/karaf/apache-karaf/4.4.12/apache-karaf-4.4.12.zip)
+   once, and unzip it outside this repository.
+2. Start the database first. Then start Karaf **on Java 17** from its folder. On Java 11 the modules do
+   not start, because `mediconnect-api` uses Java records.
+   ```
+   $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
+   bin\karaf.bat
+   ```
+3. After `verify`, copy the `.kar` file from `osgi/features/target/` into Karaf's `deploy` folder. The
+   first install needs an internet connection. Do this again whenever you change your code, **while Karaf
+   is running**. If Karaf is stopped when you copy it, Karaf ignores the file and keeps your old code.
+4. In the Karaf console, `bundle:list` should show every MediConnect module as `Active`. Type `logout` to
+   stop Karaf.
+
+**Try the OSGi example**
+
+1. In the Karaf console, run `feature:install mediconnect-example`. Run it again after each new `.kar`.
+2. In another PowerShell window, add a note and then list the notes:
+   ```
+   Invoke-RestMethod http://localhost:8181/api/example/notes -Method Post -ContentType application/json -Body '{"text":"Hello"}'
+   Invoke-RestMethod http://localhost:8181/api/example/notes
+   ```
+
+**If something goes wrong in Karaf**
+
+| You see | Do this |
+|---|---|
+| A module is `Waiting`, because the database was off when Karaf started | Start the database, then run `bundle:restart org.ops4j.pax.jdbc.config` |
+| A module is `Waiting`, but the database is on | Run `bundle:diag`. It lists what is missing, by the names in `@Reference`. |
+| Your change does not show | Copy the `.kar` file again while Karaf is running |
+| Status 500 | Run `log:display` to see the error |
 
 **Start the original Doctor-APP**
 
@@ -272,7 +386,7 @@ You need JDK 17 and Docker Desktop. The commands are for Windows PowerShell. On 
 
 `docker compose down` stops the database and keeps its data. Add `-v` to delete the data too.
 
-**Using your own MySQL instead of Docker:** set these for your terminal. Do not edit
+**Using your own MySQL instead of Docker:** for Spring Boot, set these for your terminal. Do not edit
 `application.properties`, and never commit a password.
 
 | Variable | Example |
@@ -283,6 +397,9 @@ You need JDK 17 and Docker Desktop. The commands are for Windows PowerShell. On 
 
 In Windows PowerShell, use `$env:SPRING_DATASOURCE_PASSWORD = "your-password"`. On macOS or Linux, use
 `export SPRING_DATASOURCE_PASSWORD="your-password"`.
+
+For OSGi, edit `etc/org.ops4j.datasource-mediconnect.cfg` in your Karaf folder instead. Karaf creates it
+during the first install, uses your change straight away, and keeps it when you install again.
 
 If Maven reports a `JAVA_HOME` error, point `JAVA_HOME` at the folder where the JDK is installed, for
 example `C:\Program Files\Java\jdk-17`.
