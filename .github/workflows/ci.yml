@@ -19,27 +19,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
-    services:
-      mysql:
-        image: mysql:8.4
-        env:
-          MYSQL_DATABASE: doctorApp
-          # Throwaway database that exists only for this run, so this is not a secret.
-          MYSQL_ROOT_PASSWORD: ci-only
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci-only"
-          --health-interval=5s
-          --health-timeout=5s
-          --health-retries=20
-
-    env:
-      # These override the values in application.properties.
-      SPRING_DATASOURCE_URL: jdbc:mysql://127.0.0.1:3306/doctorApp?useSSL=false&allowPublicKeyRetrieval=true
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: ci-only
-
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -50,6 +29,9 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
+
+      - name: Start the database
+        run: docker compose up -d --wait
 
       # Run through bash because mvnw is not committed as executable.
       - name: Build and test

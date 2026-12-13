@@ -166,16 +166,27 @@ Change ⬜ to ✅ when the part works and is merged into `main`.
 
 ## Running the current app
 
-This runs the original Doctor-APP in `src/`. You need JDK 17 and MySQL.
+This runs the original Doctor-APP in `src/`. You need JDK 17 and Docker Desktop.
 
-1. Create an empty MySQL database called `doctorApp`.
-2. Set your own MySQL password for this terminal only. Do not commit it.
-   - Windows PowerShell: `$env:SPRING_DATASOURCE_PASSWORD = "your-password"`
-   - macOS or Linux: `export SPRING_DATASOURCE_PASSWORD="your-password"`
-3. Start the app.
+1. Start the database: `docker compose up -d --wait`
+2. Start the app.
    - Windows PowerShell: `.\mvnw.cmd spring-boot:run`
    - macOS or Linux: `bash ./mvnw spring-boot:run`
-4. Open <http://localhost:8080/swagger-ui/index.html> to try the endpoints.
+3. Open <http://localhost:8080/swagger-ui/index.html> to try the endpoints.
+
+`docker compose down` stops the database and keeps its data. Add `-v` to delete the data too.
+
+**Using your own MySQL instead of Docker:** set these for your terminal. Do not edit
+`application.properties`, and never commit a password.
+
+| Variable | Example |
+|---|---|
+| `SPRING_DATASOURCE_URL` | `jdbc:mysql://localhost:3306/doctorApp` |
+| `SPRING_DATASOURCE_USERNAME` | `root` |
+| `SPRING_DATASOURCE_PASSWORD` | your own password |
+
+In Windows PowerShell, use `$env:SPRING_DATASOURCE_PASSWORD = "your-password"`. On macOS or Linux, use
+`export SPRING_DATASOURCE_PASSWORD="your-password"`.
 
 If Maven reports a `JAVA_HOME` error, point `JAVA_HOME` at the folder where the JDK is installed, for
 example `C:\Program Files\Java\jdk-17`.
