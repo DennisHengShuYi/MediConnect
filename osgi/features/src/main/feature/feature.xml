@@ -45,6 +45,7 @@
 
 		<!-- The modules. The build adds the libraries from each module's pom.xml by itself. -->
 		<bundle>mvn:com.mediconnect/mediconnect-api/1.0.0</bundle>
+		<bundle>mvn:com.mediconnect/mediconnect-web/1.0.0</bundle>
 		<bundle>mvn:com.mediconnect.osgi/mediconnect-osgi-common/${project.version}</bundle>
 		<bundle>mvn:com.mediconnect.osgi/mediconnect-osgi-user/${project.version}</bundle>
 		<bundle>mvn:com.mediconnect.osgi/mediconnect-osgi-doctor/${project.version}</bundle>

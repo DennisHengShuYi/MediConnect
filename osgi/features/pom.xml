@@ -15,6 +15,12 @@
 	<description>One file that installs all five modules in Karaf</description>
 
 	<dependencies>
+		<!-- The web pages. -->
+		<dependency>
+			<groupId>com.mediconnect</groupId>
+			<artifactId>mediconnect-web</artifactId>
+			<version>1.0.0</version>
+		</dependency>
 		<dependency>
 			<groupId>com.mediconnect.osgi</groupId>
 			<artifactId>mediconnect-osgi-common</artifactId>

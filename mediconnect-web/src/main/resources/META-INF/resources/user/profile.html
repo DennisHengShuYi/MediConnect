@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Only files from this app may run, so put your script in its own file. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+  <title>My profile | MediConnect</title>
+  <link rel="icon" href="/shared/logo.svg">
+  <link rel="stylesheet" href="/shared/style.css">
+  <script type="module" src="/user/profile.js"></script>
+</head>
+<body>
+  <main hidden>
+    <h1>My profile</h1>
+    <form class="card narrow" id="profile" novalidate>
+      <dl class="facts" id="facts"></dl>
+      <div class="field">
+        <label for="name">Full name</label>
+        <input id="name" name="name" maxlength="100" autocomplete="name">
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" maxlength="254" autocomplete="email" aria-describedby="email-help">
+        <small id="email-help">You sign in with this address.</small>
+      </div>
+      <div class="field">
+        <label for="contact-number">Contact number</label>
+        <input id="contact-number" name="contactNumber" type="tel" inputmode="numeric" autocomplete="tel-national" aria-describedby="contact-help">
+        <small id="contact-help">10 digits, such as 0123456789.</small>
+      </div>
+      <div class="field">
+        <label for="address">Address (optional)</label>
+        <textarea id="address" name="address" maxlength="255" autocomplete="street-address"></textarea>
+      </div>
+      <div class="buttons"><button>Save changes</button></div>
+    </form>
+  </main>
+</body>
+</html>

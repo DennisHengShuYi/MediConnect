@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Only files from this app may run, so put your script in its own file. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+  <title>Sign in | MediConnect</title>
+  <link rel="icon" href="/shared/logo.svg">
+  <link rel="stylesheet" href="/shared/style.css">
+  <script type="module" src="/user/sign-in.js"></script>
+</head>
+<body class="alone">
+  <main>
+    <a class="brand" href="/index.html"><img src="/shared/logo.svg" alt="">MediConnect</a>
+    <form class="card" id="sign-in" novalidate>
+      <h1>Sign in</h1>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="username" autofocus>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password">
+      </div>
+      <button>Sign in</button>
+      <p><a href="/user/forgot-password.html">Forgot password?</a></p>
+      <p class="muted">New to MediConnect? <a href="/user/register.html">Create an account</a></p>
+    </form>
+  </main>
+</body>
+</html>
