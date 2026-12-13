@@ -13,7 +13,14 @@
 	<packaging>bundle</packaging>
 	<name>MediConnect OSGi: Appointment Management</name>
 
-	<!-- Add libraries that only this module needs here. -->
+	<!-- Add libraries that only this module needs here. The build also adds them to Karaf. -->
+	<dependencies>
+		<dependency>
+			<groupId>com.mediconnect.osgi</groupId>
+			<artifactId>mediconnect-osgi-common</artifactId>
+			<version>${project.version}</version>
+		</dependency>
+	</dependencies>
 
 	<build>
 		<plugins>
