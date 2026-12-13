@@ -1,14 +1,46 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <features name="mediconnect" xmlns="http://karaf.apache.org/xmlns/features/v1.6.0">
+	<repository>mvn:org.ops4j.pax.jdbc/pax-jdbc-features/${pax.jdbc.version}/xml/features</repository>
+
 	<feature name="${project.artifactId}" version="${project.version}" description="All MediConnect modules">
 		<!-- scr runs @Component classes, and eventadmin sends events between modules. -->
 		<feature>scr</feature>
 		<feature>eventadmin</feature>
+
+		<!-- The web server, on port 8181. -->
+		<feature>pax-web-http-whiteboard</feature>
+
+		<!-- The database. Karaf copies these settings to etc/org.ops4j.datasource-mediconnect.cfg the first
+		     time. To use your own MySQL, edit that file, not this one. The password is the local development
+		     one from docker-compose.yml. -->
+		<feature>pax-jdbc-config</feature>
+		<feature>pax-jdbc-pool-hikaricp</feature>
+		<bundle dependency="true">mvn:com.mysql/mysql-connector-j/${mysql.version}</bundle>
+		<bundle>mvn:org.ops4j.pax.jdbc/pax-jdbc-mysql/${pax.jdbc.version}</bundle>
+		<config name="org.ops4j.datasource-mediconnect">
+			osgi.jdbc.driver.name = mysql
+			osgi.jndi.service.name = mediconnect
+			url = jdbc:mysql://localhost:3307/mediconnect?createDatabaseIfNotExist=true
+			user = root
+			password = mediconnect
+			pool = hikari
+		</config>
+
+		<!-- The modules. The build adds the libraries from each module's pom.xml by itself. -->
 		<bundle>mvn:com.mediconnect/mediconnect-api/1.0.0</bundle>
+		<bundle>mvn:com.mediconnect.osgi/mediconnect-osgi-common/${project.version}</bundle>
 		<bundle>mvn:com.mediconnect.osgi/mediconnect-osgi-user/${project.version}</bundle>
 		<bundle>mvn:com.mediconnect.osgi/mediconnect-osgi-doctor/${project.version}</bundle>
 		<bundle>mvn:com.mediconnect.osgi/mediconnect-osgi-appointment/${project.version}</bundle>
 		<bundle>mvn:com.mediconnect.osgi/mediconnect-osgi-records/${project.version}</bundle>
 		<bundle>mvn:com.mediconnect.osgi/mediconnect-osgi-billing/${project.version}</bundle>
+	</feature>
+
+	<!-- The example to copy from. "manual" means Karaf does not start it until you run
+	     feature:install mediconnect-example -->
+	<feature name="mediconnect-example" version="${project.version}" install="manual"
+			description="Example module to copy from, not part of MediConnect">
+		<feature version="${project.version}">${project.artifactId}</feature>
+		<bundle>mvn:com.mediconnect.osgi/mediconnect-osgi-example/${project.version}</bundle>
 	</feature>
 </features>

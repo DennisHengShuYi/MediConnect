@@ -17,6 +17,11 @@
 	<dependencies>
 		<dependency>
 			<groupId>com.mediconnect.osgi</groupId>
+			<artifactId>mediconnect-osgi-common</artifactId>
+			<version>${project.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>com.mediconnect.osgi</groupId>
 			<artifactId>mediconnect-osgi-user</artifactId>
 			<version>${project.version}</version>
 		</dependency>
@@ -40,6 +45,11 @@
 			<artifactId>mediconnect-osgi-billing</artifactId>
 			<version>${project.version}</version>
 		</dependency>
+		<dependency>
+			<groupId>com.mediconnect.osgi</groupId>
+			<artifactId>mediconnect-osgi-example</artifactId>
+			<version>${project.version}</version>
+		</dependency>
 	</dependencies>
 
 	<build>
@@ -47,6 +57,39 @@
 			<plugin>
 				<groupId>org.apache.karaf.tooling</groupId>
 				<artifactId>karaf-maven-plugin</artifactId>
+				<configuration>
+					<!-- Keeps the example out of the main feature. feature.xml has a separate one for it. -->
+					<excludedArtifactIds>
+						<excludedArtifactId>mediconnect-osgi-example</excludedArtifactId>
+					</excludedArtifactIds>
+				</configuration>
+				<executions>
+					<!-- Fails the build if Karaf would not be able to install a module, for example because
+					     a library it needs is missing from feature.xml. -->
+					<execution>
+						<id>check-that-karaf-can-install-it</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>verify</goal>
+						</goals>
+						<configuration>
+							<descriptors>
+								<descriptor>mvn:org.apache.karaf.features/framework/${karaf.version}/xml/features</descriptor>
+								<descriptor>mvn:org.apache.karaf.features/standard/${karaf.version}/xml/features</descriptor>
+								<descriptor>file:${project.build.directory}/feature/feature.xml</descriptor>
+							</descriptors>
+							<distribution>org.apache.karaf:apache-karaf-minimal</distribution>
+							<javase>17</javase>
+							<framework>
+								<feature>framework</feature>
+							</framework>
+							<features>
+								<feature>${project.artifactId}</feature>
+								<feature>mediconnect-example</feature>
+							</features>
+						</configuration>
+					</execution>
+				</executions>
 			</plugin>
 		</plugins>
 	</build>

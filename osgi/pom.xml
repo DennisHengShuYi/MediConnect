@@ -11,11 +11,13 @@
 	<name>MediConnect OSGi</name>
 
 	<modules>
+		<module>common</module>
 		<module>user</module>
 		<module>doctor</module>
 		<module>appointment</module>
 		<module>records</module>
 		<module>billing</module>
+		<module>example</module>
 		<module>features</module>
 	</modules>
 
@@ -23,6 +25,11 @@
 		<maven.compiler.release>17</maven.compiler.release>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<karaf.version>4.4.12</karaf.version>
+		<!-- The same version Spring Boot 3.1.1 uses, so both versions write the same JSON. -->
+		<jackson.version>2.15.2</jackson.version>
+		<!-- Used by features/ to set up the database in Karaf. -->
+		<pax.jdbc.version>1.5.7</pax.jdbc.version>
+		<mysql.version>8.4.0</mysql.version>
 	</properties>
 
 	<!-- Modules depend on mediconnect-api only, never on each other.
@@ -51,6 +58,25 @@
 			<version>1.4.1</version>
 			<scope>provided</scope>
 		</dependency>
+		<!-- For classes that answer web requests. -->
+		<dependency>
+			<groupId>javax.servlet</groupId>
+			<artifactId>javax.servlet-api</artifactId>
+			<version>4.0.1</version>
+			<scope>provided</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.osgi</groupId>
+			<artifactId>org.osgi.service.http.whiteboard</artifactId>
+			<version>1.1.1</version>
+			<scope>provided</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.slf4j</groupId>
+			<artifactId>slf4j-api</artifactId>
+			<version>1.7.36</version>
+			<scope>provided</scope>
+		</dependency>
 		<dependency>
 			<groupId>org.junit.jupiter</groupId>
 			<artifactId>junit-jupiter</artifactId>
@@ -61,6 +87,13 @@
 			<groupId>org.mockito</groupId>
 			<artifactId>mockito-junit-jupiter</artifactId>
 			<version>5.3.1</version>
+			<scope>test</scope>
+		</dependency>
+		<!-- A database in memory, so tests of database code need no MySQL and leave nothing behind. -->
+		<dependency>
+			<groupId>com.h2database</groupId>
+			<artifactId>h2</artifactId>
+			<version>2.1.214</version>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>
