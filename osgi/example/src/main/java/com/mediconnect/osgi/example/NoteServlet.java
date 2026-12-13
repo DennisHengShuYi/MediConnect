@@ -13,18 +13,23 @@ import com.mediconnect.osgi.common.JsonServlet;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
+import org.osgi.service.http.whiteboard.propertytypes.HttpWhiteboardServletName;
 import org.osgi.service.http.whiteboard.propertytypes.HttpWhiteboardServletPattern;
 
 /**
- * Answers the web requests under {@code /api/example/notes}. The two annotations register it with Karaf's
- * web server, like {@code @RestController} in Spring Boot. Only translate between JSON and the service
- * here, and keep the rules in the service.
+ * Answers the web requests under {@code /api/example/notes}. The annotations register it with Karaf's web
+ * server, like {@code @RestController} in Spring Boot. Only translate between JSON and the service here, and
+ * keep the rules in the service.
+ *
+ * <p>The name must be different from every other servlet in MediConnect. Without its own name, Karaf
+ * leaves the servlet out, and its addresses answer 404.
  *
  * <p>This example has no sign-in, because it is not part of MediConnect. In your module, also ask for
  * {@code IAuthService} in the constructor and check the user first in every method:
  * {@code CurrentUser user = auth.requireRole(requireToken(request), Role.PATIENT);}
  */
 @Component(service = Servlet.class)
+@HttpWhiteboardServletName("NoteServlet")
 @HttpWhiteboardServletPattern("/api/example/notes/*")
 public class NoteServlet extends JsonServlet {
 

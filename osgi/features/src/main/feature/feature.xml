@@ -26,6 +26,23 @@
 			pool = hikari
 		</config>
 
+		<!-- The settings of the User module. Karaf copies them to etc/com.mediconnect.user.cfg the first time.
+		     Edit that file, not this one, so no real password is ever saved in Git. -->
+		<config name="com.mediconnect.user">
+			# The first admin. Without a password, a random one is shown once in the log.
+			admin.email = admin@mediconnect.local
+			admin.password =
+			# The page where people choose a new password, and how long the link works.
+			password.link.address = http://localhost:8181/user/reset-password.html
+			password.link.minutes = 30
+			# Emails are written to the log until you set a mail server here.
+			mail.host =
+			mail.port = 587
+			mail.username =
+			mail.password =
+			mail.from = no-reply@mediconnect.local
+		</config>
+
 		<!-- The modules. The build adds the libraries from each module's pom.xml by itself. -->
 		<bundle>mvn:com.mediconnect/mediconnect-api/1.0.0</bundle>
 		<bundle>mvn:com.mediconnect.osgi/mediconnect-osgi-common/${project.version}</bundle>

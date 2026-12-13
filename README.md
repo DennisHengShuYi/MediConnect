@@ -151,6 +151,8 @@ Things to know:
   with a fake.
 - **Check who is signed in first.** The example has no sign-in. In your module, start every method with
   `auth.requireUser(requireToken(request))`, or `requireRole` when only some roles are allowed.
+- **Give every servlet its own name** with `@HttpWhiteboardServletName`. Without it, Karaf starts only one
+  servlet without a name, and the addresses of the others answer 404.
 - **Each OSGi module creates its own tables when it starts.** Both versions use the same database, so use
   the same names as Spring Boot: the class `DoctorLeave` is the table `doctor_leave`, and the field
   `startDate` is the column `start_date`.
