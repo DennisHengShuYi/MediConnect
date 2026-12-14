@@ -14,6 +14,7 @@ import java.util.stream.Stream;
 import com.mediconnect.api.ErrorCode;
 import com.mediconnect.api.MediConnectException;
 import com.mediconnect.api.dto.AccountStatus;
+import com.mediconnect.api.dto.CreateAdminRequest;
 import com.mediconnect.api.dto.CreateDoctorAccountRequest;
 import com.mediconnect.api.dto.Gender;
 import com.mediconnect.api.dto.PendingDoctorDto;
@@ -79,6 +80,18 @@ class UserServiceImplTest extends UserModuleTestBase {
 
             assertFails(ErrorCode.CONFLICT, "already registered", () -> pendingDoctor("Second", email));
             assertEquals(1, count("user_account"));
+        }
+
+        /** Both versions check every field before they look for the email, so they give the same answer. */
+        @Test
+        void aWrongFieldIsReportedBeforeARegisteredEmail() {
+            patient("First", "taken@example.com");
+
+            assertFails(ErrorCode.VALIDATION, "password", () -> users.register(new RegisterRequest("Second",
+                    "taken@example.com", "short", "0123456789", Role.PATIENT, LocalDate.of(2000, 1, 31),
+                    Gender.FEMALE, null, null, null)));
+            assertFails(ErrorCode.VALIDATION, "password", () -> users.createAdmin(
+                    new CreateAdminRequest("Second", "taken@example.com", "short", "0123456789")));
         }
 
         @Test

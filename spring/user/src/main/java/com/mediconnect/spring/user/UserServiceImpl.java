@@ -66,19 +66,19 @@ class UserServiceImpl implements IUserService {
             account.setLicenceNumber(AccountRules.requireText("licence number", request.licenceNumber(),
                     AccountRules.LICENCE_LENGTH));
         }
-        return save(account).toDto();
+        return saveNew(account).toDto();
     }
 
     @Override
     public UserDto createAdmin(CreateAdminRequest request) {
         UserAccount account = newAccount(request.name(), request.email(), request.contactNumber(), Role.ADMIN);
         account.setPasswordHash(Passwords.hash(AccountRules.requirePassword(request.password())));
-        return save(account).toDto();
+        return saveNew(account).toDto();
     }
 
     @Override
     public UserDto createDoctorAccount(CreateDoctorAccountRequest request) {
-        UserAccount account = save(
+        UserAccount account = saveNew(
                 newAccount(request.name(), request.email(), request.contactNumber(), Role.DOCTOR));
         passwordLinks.sendSetPasswordLink(account);
         return account.toDto();
@@ -183,11 +183,15 @@ class UserServiceImpl implements IUserService {
         account.setName(AccountRules.requireText("name", name, AccountRules.NAME_LENGTH));
         account.setEmail(AccountRules.requireEmail(email));
         account.setContactNumber(AccountRules.requireContactNumber(contactNumber));
-        requireFreeEmail(account.getEmail());
         account.setRole(role);
         account.setStatus(AccountStatus.ACTIVE);
         account.setCreatedAt(LocalDateTime.now(clock));
         return account;
+    }
+
+    private UserAccount saveNew(UserAccount account) {
+        requireFreeEmail(account.getEmail());
+        return save(account);
     }
 
     private void requireFreeEmail(String email) {

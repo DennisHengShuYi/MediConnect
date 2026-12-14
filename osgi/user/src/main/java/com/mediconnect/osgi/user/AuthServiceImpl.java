@@ -1,5 +1,6 @@
 package com.mediconnect.osgi.user;
 
+import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -45,18 +46,30 @@ public class AuthServiceImpl implements IAuthService {
         Optional<Account> found = email == null ? Optional.empty()
                 : findByEmail(email.strip().toLowerCase(Locale.ROOT));
         if (!Passwords.matches(password, found.map(Account::passwordHash).orElse(null))) {
-            throw new MediConnectException(ErrorCode.UNAUTHENTICATED, "Incorrect email or password.");
-        }
-        Account account = found.orElseThrow();
-        if (account.status() != AccountStatus.ACTIVE) {
-            throw new MediConnectException(ErrorCode.FORBIDDEN, reasonNotToSignIn(account.status()));
+            throw wrongDetails();
         }
         String token = Tokens.create();
-        tables.inTransaction(connection -> {
-            TokenStore.saveSignIn(connection, Tokens.hash(token), account.id(), LocalDateTime.now(clock));
-            return null;
+        Account account = tables.inTransaction(connection -> {
+            Account current = requireUnchanged(connection, found.orElseThrow());
+            TokenStore.saveSignIn(connection, Tokens.hash(token), current.id(), LocalDateTime.now(clock));
+            return current;
         });
         return new SignInResult(token, account.id(), account.role());
+    }
+
+    /** Checking a password is slow. The password or the status can change at the same time, so look again. */
+    private static Account requireUnchanged(Connection connection, Account checked) throws SQLException {
+        Account current = AccountStore.findForChange(connection, checked.id())
+                .filter(account -> checked.passwordHash().equals(account.passwordHash()))
+                .orElseThrow(AuthServiceImpl::wrongDetails);
+        if (current.status() != AccountStatus.ACTIVE) {
+            throw new MediConnectException(ErrorCode.FORBIDDEN, reasonNotToSignIn(current.status()));
+        }
+        return current;
+    }
+
+    private static MediConnectException wrongDetails() {
+        return new MediConnectException(ErrorCode.UNAUTHENTICATED, "Incorrect email or password.");
     }
 
     private Optional<Account> findByEmail(String email) {
@@ -120,7 +133,7 @@ public class AuthServiceImpl implements IAuthService {
         tables.inTransaction(connection -> {
             Long userId = TokenStore.findLinkOwner(connection, tokenHash)
                     .orElseThrow(AuthServiceImpl::linkCannotBeUsed);
-            // Always lock the account before its links, so two requests never wait for each other.
+            // Always lock the account before its links, so two requests never block each other.
             AccountStore.findForChange(connection, userId).orElseThrow(AuthServiceImpl::linkCannotBeUsed);
             if (!TokenStore.linkCanBeUsed(connection, tokenHash, now)) {
                 throw linkCannotBeUsed();

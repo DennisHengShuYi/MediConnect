@@ -15,12 +15,13 @@ const addAdmin = setUpDialog(document.querySelector('#new-admin'), async (typed)
   await finish(`${admin.name} is an admin now and can sign in.`);
 });
 
-async function reactivate(account) {
+async function reactivate(account, button) {
   try {
     await api('POST', `/api/users/${account.id}/reactivate`);
     await finish(`The account of ${account.name} is active again.`);
   } catch (problem) {
     showMessage(main, problem.message, 'error');
+    button.disabled = false;
   }
 }
 
@@ -39,7 +40,7 @@ function buttonFor(account) {
     const button = element('button', { type: 'button', className: 'quiet' }, 'Reactivate');
     button.addEventListener('click', () => {
       button.disabled = true;
-      reactivate(account);
+      reactivate(account, button);
     });
     return button;
   }
@@ -59,9 +60,14 @@ async function load() {
   showTable(document.querySelector('#accounts'), accounts, COLUMNS, 'No accounts found.');
 }
 
+/** The change is saved by now, so a problem with the list must not look like a problem with the change. */
 async function finish(text) {
-  await load();
-  showMessage(main, text);
+  try {
+    await load();
+    showMessage(main, text);
+  } catch {
+    showMessage(main, `${text} Reload the page to see the new list.`);
+  }
 }
 
 onSubmit(document.querySelector('#search'), (typed) => {

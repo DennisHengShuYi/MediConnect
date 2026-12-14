@@ -19,7 +19,6 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.jayway.jsonpath.JsonPath;
@@ -36,6 +35,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -68,6 +68,8 @@ class UserModuleIT {
     private MockMvc web;
     @Autowired
     private DoctorModule doctorModule;
+    @Autowired
+    private JdbcTemplate database;
 
     private ResultActions send(MockHttpServletRequestBuilder request, String token, String json) throws Exception {
         if (token != null) {
@@ -142,14 +144,19 @@ class UserModuleIT {
 
     /** Without a mail server, the link is in the log. The email goes out in the background. */
     private static String waitForLinkIn(CapturedOutput log) throws InterruptedException {
+        return waitForLinksIn(log, 1).get(0);
+    }
+
+    private static List<String> waitForLinksIn(CapturedOutput log, int howMany) throws InterruptedException {
         for (int i = 0; i < 100; i++) {
-            Matcher link = Pattern.compile("#token=(\\S+)").matcher(log.getOut());
-            if (link.find()) {
-                return link.group(1);
+            List<String> links = Pattern.compile("#token=(\\S+)").matcher(log.getOut()).results()
+                    .map(link -> link.group(1)).toList();
+            if (links.size() >= howMany) {
+                return links;
             }
             Thread.sleep(50);
         }
-        throw new AssertionError("The link is not in the log");
+        throw new AssertionError("The log does not have " + howMany + " links");
     }
 
     /** On MySQL, because it handles requests that come together differently from the database in memory. */
@@ -177,15 +184,39 @@ class UserModuleIT {
                 sixAtTheSameMoment(() -> send(post("/api/auth/reset-password"), null, reset)));
     }
 
-    /** Returns how many requests got each status. */
+    /** Without an index on user_id, MySQL locks the links of everyone, and some of these requests fail. */
+    @Test
+    void differentPeopleCanResetTheirPasswordsAtTheSameMoment(CapturedOutput log) throws Exception {
+        for (int i = 0; i < 6; i++) {
+            register("""
+                    {"name": "Test Patient", "email": "reset%d@example.com", "password": "test-password-1",
+                     "contactNumber": "0123456789", "role": "PATIENT", "dateOfBirth": "2000-01-31",
+                     "gender": "FEMALE"}""".formatted(i));
+            signIn("reset" + i + "@example.com", PASSWORD).andExpect(status().isOk());
+            send(post("/api/auth/forgot-password"), null, "{\"email\": \"reset%d@example.com\"}".formatted(i));
+        }
+
+        List<Callable<ResultActions>> resets = waitForLinksIn(log, 6).stream()
+                .<Callable<ResultActions>>map(token -> () -> send(post("/api/auth/reset-password"), null, """
+                        {"token": "%s", "newPassword": "new-password-1", "confirmPassword": "new-password-1"}"""
+                        .formatted(token)))
+                .toList();
+        assertEquals(Map.of(204, 6L), atTheSameMoment(resets));
+    }
+
     private static Map<Integer, Long> sixAtTheSameMoment(Callable<ResultActions> request) throws Exception {
-        ExecutorService threads = Executors.newFixedThreadPool(6);
+        return atTheSameMoment(Collections.nCopies(6, request));
+    }
+
+    /** Returns how many requests got each status. */
+    private static Map<Integer, Long> atTheSameMoment(List<Callable<ResultActions>> allRequests) throws Exception {
+        ExecutorService threads = Executors.newFixedThreadPool(allRequests.size());
         try {
-            CyclicBarrier start = new CyclicBarrier(6);
-            List<Callable<Integer>> requests = Collections.nCopies(6, () -> {
+            CyclicBarrier start = new CyclicBarrier(allRequests.size());
+            List<Callable<Integer>> requests = allRequests.stream().<Callable<Integer>>map(request -> () -> {
                 start.await();
                 return request.call().andReturn().getResponse().getStatus();
-            });
+            }).toList();
             Map<Integer, Long> counts = new HashMap<>();
             for (Future<Integer> answer : threads.invokeAll(requests)) {
                 counts.merge(answer.get(), 1L, Long::sum);
@@ -194,6 +225,15 @@ class UserModuleIT {
         } finally {
             threads.shutdownNow();
         }
+    }
+
+    /** The OSGi version makes them as text. With MySQL's own "enum", a new status would not fit later. */
+    @Test
+    void rolesAndStatusesAreSavedAsText() {
+        assertEquals(List.of("varchar", "varchar", "varchar"), database.queryForList("""
+                SELECT data_type FROM information_schema.columns
+                WHERE table_schema = DATABASE() AND table_name = 'user_account'
+                  AND column_name IN ('role', 'status', 'gender')""", String.class));
     }
 
     @Test

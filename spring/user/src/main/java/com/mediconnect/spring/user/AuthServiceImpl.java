@@ -14,6 +14,9 @@ import com.mediconnect.api.dto.CurrentUser;
 import com.mediconnect.api.dto.Role;
 import com.mediconnect.api.dto.SignInResult;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,15 +30,17 @@ class AuthServiceImpl implements IAuthService {
     private final AuthTokenRepository authTokens;
     private final PasswordResetTokenRepository resetTokens;
     private final PasswordLinkService passwordLinks;
+    private final EntityManager entityManager;
     private final Clock clock;
 
     AuthServiceImpl(UserAccountRepository accounts, AuthTokenRepository authTokens,
             PasswordResetTokenRepository resetTokens, PasswordLinkService passwordLinks,
-            ObjectProvider<Clock> clock) {
+            EntityManager entityManager, ObjectProvider<Clock> clock) {
         this.accounts = accounts;
         this.authTokens = authTokens;
         this.resetTokens = resetTokens;
         this.passwordLinks = passwordLinks;
+        this.entityManager = entityManager;
         this.clock = clock.getIfUnique(Clock::systemDefaultZone);
     }
 
@@ -45,15 +50,29 @@ class AuthServiceImpl implements IAuthService {
         Optional<UserAccount> found = email == null ? Optional.empty()
                 : accounts.findByEmail(email.strip().toLowerCase(Locale.ROOT));
         if (!Passwords.matches(password, found.map(UserAccount::getPasswordHash).orElse(null))) {
-            throw new MediConnectException(ErrorCode.UNAUTHENTICATED, "Incorrect email or password.");
+            throw wrongDetails();
         }
-        UserAccount account = found.orElseThrow();
-        if (account.getStatus() != AccountStatus.ACTIVE) {
-            throw new MediConnectException(ErrorCode.FORBIDDEN, reasonNotToSignIn(account.getStatus()));
-        }
+        UserAccount account = requireUnchanged(found.orElseThrow());
         String token = Tokens.create();
         authTokens.save(new AuthToken(Tokens.hash(token), account.getId(), LocalDateTime.now(clock)));
         return new SignInResult(token, account.getId(), account.getRole());
+    }
+
+    /** Checking a password is slow. The password or the status can change at the same time, so look again. */
+    private UserAccount requireUnchanged(UserAccount account) {
+        String checkedHash = account.getPasswordHash();
+        entityManager.refresh(account, LockModeType.PESSIMISTIC_WRITE);
+        if (!checkedHash.equals(account.getPasswordHash())) {
+            throw wrongDetails();
+        }
+        if (account.getStatus() != AccountStatus.ACTIVE) {
+            throw new MediConnectException(ErrorCode.FORBIDDEN, reasonNotToSignIn(account.getStatus()));
+        }
+        return account;
+    }
+
+    private static MediConnectException wrongDetails() {
+        return new MediConnectException(ErrorCode.UNAUTHENTICATED, "Incorrect email or password.");
     }
 
     private static String reasonNotToSignIn(AccountStatus status) {
@@ -105,7 +124,7 @@ class AuthServiceImpl implements IAuthService {
         String tokenHash = Tokens.hash(resetToken == null ? "" : resetToken);
         LocalDateTime now = LocalDateTime.now(clock);
 
-        // Always lock the account before its tokens, so two requests never wait for each other.
+        // Always lock the account before its tokens, so two requests never block each other.
         UserAccount account = resetTokens.findUserId(tokenHash).flatMap(accounts::findForChange)
                 .orElseThrow(AuthServiceImpl::linkCannotBeUsed);
         resetTokens.findForChange(tokenHash).filter(token -> token.canBeUsedAt(now))

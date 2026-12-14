@@ -6,9 +6,17 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.sql.Connection;
+import java.sql.Statement;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import com.mediconnect.api.ErrorCode;
 import com.mediconnect.api.dto.AccountStatus;
@@ -93,6 +101,52 @@ class AuthServiceImplTest extends UserModuleTestBase {
 
             assertFails(ErrorCode.UNAUTHENTICATED, () -> auth.signIn("new@example.com", PASSWORD));
             assertFails(ErrorCode.UNAUTHENTICATED, () -> auth.signIn("new@example.com", ""));
+        }
+    }
+
+    @Nested
+    class SignInWhileTheAccountChanges {
+
+        @Test
+        void theOldPasswordGivesNoTokenAfterAReset() {
+            patient("Test Patient", "patient@example.com");
+            String change = "password_hash = '" + Passwords.hash(NEW_PASSWORD) + "'";
+
+            assertFails(ErrorCode.UNAUTHENTICATED, "Incorrect email or password", () -> signInDuring(change));
+            assertEquals(0, count("auth_token"));
+        }
+
+        @Test
+        void aDeactivatedAccountGetsNoToken() {
+            patient("Test Patient", "patient@example.com");
+
+            assertFails(ErrorCode.FORBIDDEN, "deactivated", () -> signInDuring("status = 'DEACTIVATED'"));
+            assertEquals(0, count("auth_token"));
+        }
+
+        /** The change is saved after the sign-in has read the account, and before it has finished. */
+        private void signInDuring(String change) throws Throwable {
+            ExecutorService thread = Executors.newSingleThreadExecutor();
+            try (Connection other = database.getConnection(); Statement statement = other.createStatement()) {
+                other.setAutoCommit(false);
+                statement.executeUpdate("UPDATE user_account SET " + change);
+                Future<SignInResult> signIn = thread.submit(() -> auth.signIn("patient@example.com", PASSWORD));
+                waitUntilDoneOrBlocked(signIn);
+                other.commit();
+                signIn.get();
+            } catch (ExecutionException e) {
+                throw e.getCause();
+            } finally {
+                thread.shutdownNow();
+            }
+        }
+
+        private static void waitUntilDoneOrBlocked(Future<?> signIn) throws Exception {
+            try {
+                signIn.get(500, TimeUnit.MILLISECONDS);
+            } catch (TimeoutException e) {
+                // It waits for the other change, as it should.
+            }
         }
     }
 

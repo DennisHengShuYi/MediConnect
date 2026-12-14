@@ -20,14 +20,7 @@ import jakarta.persistence.Id;
 import lombok.Getter;
 import lombok.Setter;
 
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
-
-/**
- * The table user_account. The OSGi version uses the same table, so change UserTables there too.
- *
- * <p>VARCHAR, because Hibernate would otherwise use a type that only MySQL has for each enum.
- */
+/** The table user_account. The OSGi version uses the same table, so change UserTables there too. */
 @Entity
 @Getter
 @Setter
@@ -54,20 +47,16 @@ class UserAccount {
     private String address;
 
     @Enumerated(EnumType.STRING)
-    @JdbcTypeCode(SqlTypes.VARCHAR)
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false)
     private Role role;
 
     @Enumerated(EnumType.STRING)
-    @JdbcTypeCode(SqlTypes.VARCHAR)
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false)
     private AccountStatus status;
 
     private LocalDate dateOfBirth;
 
     @Enumerated(EnumType.STRING)
-    @JdbcTypeCode(SqlTypes.VARCHAR)
-    @Column(length = 10)
     private Gender gender;
 
     /** What a doctor enters when registering. After approval, the Doctor module has its own copy. */

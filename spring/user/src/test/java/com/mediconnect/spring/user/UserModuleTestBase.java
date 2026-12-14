@@ -13,6 +13,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
+import javax.sql.DataSource;
+
 import com.mediconnect.api.ErrorCode;
 import com.mediconnect.api.IAuthService;
 import com.mediconnect.api.IUserService;
@@ -41,6 +43,8 @@ abstract class UserModuleTestBase {
     IUserService users;
     @Autowired
     IAuthService auth;
+    @Autowired
+    DataSource database;
     @Autowired
     UserAccountRepository accounts;
     @Autowired

@@ -7,12 +7,15 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.Table;
 
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 /** The table auth_token: one row for each device a person is signed in on. */
 @Entity
+@Table(indexes = @Index(name = "auth_token_user", columnList = "userId"))
 @Getter
 @NoArgsConstructor
 class AuthToken {

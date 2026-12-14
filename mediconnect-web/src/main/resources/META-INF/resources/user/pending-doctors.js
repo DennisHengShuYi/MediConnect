@@ -54,9 +54,14 @@ async function load() {
   showTable(document.querySelector('#doctors'), doctors, COLUMNS, 'No doctors are waiting for approval.');
 }
 
+/** The change is saved by now, so a problem with the list must not look like a problem with the change. */
 async function finish(text) {
-  await load();
-  showMessage(main, text);
+  try {
+    await load();
+    showMessage(main, text);
+  } catch {
+    showMessage(main, `${text} Reload the page to see the new list.`);
+  }
 }
 
 load().catch((problem) => showMessage(main, problem.message, 'error'));

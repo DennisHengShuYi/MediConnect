@@ -13,7 +13,8 @@ import org.osgi.service.component.annotations.Reference;
 
 /**
  * Creates this module's tables when it starts, and runs its SQL. The Spring Boot version uses the same
- * tables, so change UserAccount, AuthToken and PasswordResetToken there too.
+ * tables, so change UserAccount, AuthToken and PasswordResetToken there too. Without the indexes on user_id,
+ * changing one person's rows would make MySQL lock the rows of everyone.
  */
 @Component(service = UserTables.class)
 public class UserTables {
@@ -29,7 +30,7 @@ public class UserTables {
                 role VARCHAR(20) NOT NULL,
                 status VARCHAR(20) NOT NULL,
                 date_of_birth DATE,
-                gender VARCHAR(10),
+                gender VARCHAR(20),
                 specialization VARCHAR(100),
                 qualification VARCHAR(100),
                 licence_number VARCHAR(50),
@@ -40,7 +41,8 @@ public class UserTables {
                 id BIGINT AUTO_INCREMENT PRIMARY KEY,
                 token_hash VARCHAR(64) NOT NULL UNIQUE,
                 user_id BIGINT NOT NULL,
-                created_at DATETIME(6) NOT NULL
+                created_at DATETIME(6) NOT NULL,
+                INDEX auth_token_user (user_id)
             )""", """
             CREATE TABLE IF NOT EXISTS password_reset_token (
                 id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -49,7 +51,8 @@ public class UserTables {
                 created_at DATETIME(6) NOT NULL,
                 expires_at DATETIME(6) NOT NULL,
                 used_at DATETIME(6),
-                sent_at DATETIME(6)
+                sent_at DATETIME(6),
+                INDEX password_reset_token_user (user_id)
             )""");
 
     /** Several SQL statements that belong together. */
