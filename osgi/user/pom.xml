@@ -50,6 +50,7 @@
 					<instructions>
 						<Bundle-SymbolicName>mediconnect.user</Bundle-SymbolicName>
 						<!-- Nothing is exported: other modules use this one through mediconnect-api. -->
+						<Export-Package>!*</Export-Package>
 						<Private-Package>com.mediconnect.osgi.user.*</Private-Package>
 					</instructions>
 				</configuration>
