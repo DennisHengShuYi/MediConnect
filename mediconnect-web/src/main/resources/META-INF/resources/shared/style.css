@@ -287,6 +287,10 @@ legend {
   color: var(--muted);
 }
 
+.field .error {
+  color: var(--danger);
+}
+
 input,
 select,
 textarea {
@@ -298,6 +302,10 @@ textarea {
   border-radius: 8px;
   color: var(--text);
   font: inherit;
+}
+
+[aria-invalid="true"] {
+  border-color: var(--danger);
 }
 
 textarea {
