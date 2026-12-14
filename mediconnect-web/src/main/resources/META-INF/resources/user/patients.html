@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Only files from this app may run, so put your script in its own file. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+  <title>Patients | MediConnect</title>
+  <link rel="icon" href="/shared/logo.svg">
+  <link rel="stylesheet" href="/shared/style.css">
+  <script type="module" src="/user/patients.js"></script>
+</head>
+<body>
+  <main hidden>
+    <h1>Patients</h1>
+    <div class="toolbar">
+      <form class="search" id="search" role="search" novalidate>
+        <div class="field">
+          <label for="keyword">Name or email</label>
+          <input id="keyword" name="keyword" type="search" autocomplete="off">
+        </div>
+        <button>Search</button>
+      </form>
+    </div>
+    <div class="table" id="patients"></div>
+  </main>
+</body>
+</html>

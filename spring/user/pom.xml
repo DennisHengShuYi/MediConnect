@@ -13,4 +13,22 @@
 	<name>MediConnect Spring: User Management</name>
 
 	<!-- Add libraries that only this module needs here. -->
+	<dependencies>
+		<!-- BCrypt, for passwords. -->
+		<dependency>
+			<groupId>org.springframework.security</groupId>
+			<artifactId>spring-security-crypto</artifactId>
+		</dependency>
+		<!-- Sends the password reset link. -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-mail</artifactId>
+		</dependency>
+		<!-- A database in memory, so this module's tests need no MySQL and leave nothing behind. -->
+		<dependency>
+			<groupId>com.h2database</groupId>
+			<artifactId>h2</artifactId>
+			<scope>test</scope>
+		</dependency>
+	</dependencies>
 </project>

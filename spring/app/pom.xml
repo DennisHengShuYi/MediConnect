@@ -14,6 +14,12 @@
 	<description>Starts all five modules together</description>
 
 	<dependencies>
+		<!-- The web pages. Spring Boot shows them by itself. -->
+		<dependency>
+			<groupId>com.mediconnect</groupId>
+			<artifactId>mediconnect-web</artifactId>
+			<version>1.0.0</version>
+		</dependency>
 		<dependency>
 			<groupId>com.mediconnect.spring</groupId>
 			<artifactId>mediconnect-spring-user</artifactId>

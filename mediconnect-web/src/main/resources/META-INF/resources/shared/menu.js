@@ -1,0 +1,32 @@
+// The menu on the left. To show your page in it, add a line here. Each person only sees the pages of their
+// role. This only hides the line: your controller or servlet must still check the role itself.
+
+export const MENU = [
+  { label: 'Home', address: '/home.html', roles: ['PATIENT', 'DOCTOR', 'ADMIN'] },
+
+  // Module 1: User Management
+  {
+    label: 'Doctor approvals',
+    address: '/user/pending-doctors.html',
+    roles: ['ADMIN'],
+    about: 'Approve or reject doctors who registered.',
+  },
+  {
+    label: 'Accounts',
+    address: '/user/accounts.html',
+    roles: ['ADMIN'],
+    about: 'Find, deactivate and reactivate accounts, and add an admin.',
+  },
+  {
+    label: 'Patients',
+    address: '/user/patients.html',
+    roles: ['ADMIN'],
+    about: 'See and search every patient.',
+  },
+  {
+    label: 'My profile',
+    address: '/user/profile.html',
+    roles: ['PATIENT', 'DOCTOR', 'ADMIN'],
+    about: 'Change your name and contact details.',
+  },
+];

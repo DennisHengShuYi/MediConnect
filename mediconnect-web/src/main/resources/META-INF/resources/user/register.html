@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Only files from this app may run, so put your script in its own file. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+  <title>Create an account | MediConnect</title>
+  <link rel="icon" href="/shared/logo.svg">
+  <link rel="stylesheet" href="/shared/style.css">
+  <script type="module" src="/user/register.js"></script>
+</head>
+<body class="alone">
+  <main>
+    <a class="brand" href="/index.html"><img src="/shared/logo.svg" alt="">MediConnect</a>
+    <form class="card" id="register" method="post" novalidate>
+      <h1>Create an account</h1>
+      <fieldset>
+        <legend>I am a</legend>
+        <div class="choices">
+          <label><input type="radio" name="role" value="PATIENT" checked>Patient</label>
+          <label><input type="radio" name="role" value="DOCTOR">Doctor</label>
+        </div>
+      </fieldset>
+      <div class="field">
+        <label for="name">Full name</label>
+        <input id="name" name="name" maxlength="100" autocomplete="name">
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" maxlength="254" autocomplete="email">
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="new-password" aria-describedby="password-help">
+        <small id="password-help">At least 8 characters.</small>
+      </div>
+      <div class="field">
+        <label for="contact-number">Contact number</label>
+        <input id="contact-number" name="contactNumber" type="tel" inputmode="numeric" autocomplete="tel-national" aria-describedby="contact-help">
+        <small id="contact-help">10 digits, such as 0123456789.</small>
+      </div>
+      <fieldset id="patient">
+        <div class="two">
+          <div class="field">
+            <label for="date-of-birth">Date of birth</label>
+            <input id="date-of-birth" name="dateOfBirth" type="date" autocomplete="bday">
+          </div>
+          <div class="field">
+            <label for="gender">Gender</label>
+            <select id="gender" name="gender">
+              <option value="">Choose</option>
+              <option value="FEMALE">Female</option>
+              <option value="MALE">Male</option>
+            </select>
+          </div>
+        </div>
+      </fieldset>
+      <fieldset id="doctor" hidden disabled>
+        <div class="field">
+          <label for="specialization">Specialization</label>
+          <input id="specialization" name="specialization" maxlength="100">
+        </div>
+        <div class="field">
+          <label for="qualification">Qualification</label>
+          <input id="qualification" name="qualification" maxlength="100">
+        </div>
+        <div class="field">
+          <label for="licence-number">Licence number</label>
+          <input id="licence-number" name="licenceNumber" maxlength="50">
+        </div>
+        <p class="muted">An admin checks these details before you can sign in.</p>
+      </fieldset>
+      <button>Create account</button>
+      <p class="muted">Already have an account? <a href="/user/sign-in.html">Sign in</a></p>
+    </form>
+    <section class="card" id="done" hidden>
+      <h1>Account created</h1>
+      <p id="next-step"></p>
+      <a class="button" href="/user/sign-in.html">Go to sign in</a>
+    </section>
+  </main>
+</body>
+</html>
