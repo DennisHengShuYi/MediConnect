@@ -14,7 +14,7 @@ const HOME = '/home.html';
 
 /**
  * Sends a request and returns the answer. It adds the sign-in token. When something is wrong, it throws an
- * Error with the message from the server, ready to show.
+ * Error with the message from the server, ready to show, and its code, such as 'CONFLICT'.
  *
  *   const doctors = await api('GET', '/api/doctors');
  *   await api('POST', '/api/doctors/7/leaves', { startDate: '2026-12-14' });
@@ -37,7 +37,8 @@ export async function api(method, address, body) {
   if (response.status === 401 && token) {
     leave('Please sign in again.');
   }
-  throw new Error(problem.message ?? 'Something went wrong. Please try again.');
+  const error = new Error(problem.message ?? 'Something went wrong. Please try again.');
+  throw Object.assign(error, { code: problem.code });
 }
 
 // ---------- Signing in and out ----------
@@ -147,15 +148,60 @@ function showMenu(me) {
 // ---------- Forms and dialogs ----------
 
 /**
+ * What is wrong with a field, or null. The rules are in the HTML: required, pattern, min and max. When one of
+ * the last three is broken, the message is in data-error.
+ */
+function problemWith(field) {
+  if (!field.willValidate) return null; // Such as a button, or a field in a section that is off.
+  if (field.required && field.value.trim() === '') {
+    return `Please enter the ${field.labels[0].textContent.toLowerCase()}.`;
+  }
+  const { patternMismatch, rangeOverflow, rangeUnderflow } = field.validity;
+  return patternMismatch || rangeOverflow || rangeUnderflow ? field.dataset.error : null;
+}
+
+/** Shows the text under the field, and links it for screen readers. No text removes it. */
+function showFieldError(field, text) {
+  const id = `${field.id}-error`;
+  document.getElementById(id)?.remove();
+  const helpTexts = (field.getAttribute('aria-describedby') ?? '').split(' ').filter((help) => help && help !== id);
+  if (text) {
+    field.after(element('small', { id, className: 'error' }, text));
+    helpTexts.unshift(id);
+    field.setAttribute('aria-invalid', 'true');
+  } else {
+    field.removeAttribute('aria-invalid');
+  }
+  if (helpTexts.length > 0) field.setAttribute('aria-describedby', helpTexts.join(' '));
+  else field.removeAttribute('aria-describedby');
+}
+
+/** Shows every wrong field at once and goes to the first one. Returns true when nothing is wrong. */
+function checkFields(form) {
+  const fields = [...form.elements].filter((field) => field.willValidate && field.id);
+  fields.forEach((field) => showFieldError(field, problemWith(field)));
+  const wrong = fields.filter(problemWith);
+  wrong[0]?.focus();
+  return wrong.length === 0;
+}
+
+/**
  * Runs the action with what was typed when the form is sent. While it runs, the buttons are off, so nothing
  * is sent twice. An error is shown in the form, and what was typed stays.
+ *
+ * Fields that break a rule in the HTML, such as required, get an error under them and nothing is sent. The
+ * server must still check everything itself.
  */
 export function onSubmit(form, action) {
+  form.addEventListener('input', ({ target }) => {
+    if (target.hasAttribute('aria-invalid')) showFieldError(target, null);
+  });
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const buttons = [...form.querySelectorAll('button')];
     const typed = Object.fromEntries(new FormData(form));
     showMessage(form, null);
+    if (!checkFields(form)) return;
     buttons.forEach((button) => (button.disabled = true));
     try {
       await action(typed);
@@ -179,6 +225,7 @@ export function setUpDialog(dialog, action) {
   return (subject) => {
     about = subject;
     form.reset();
+    [...form.elements].forEach((field) => showFieldError(field, null));
     showMessage(form, null);
     dialog.showModal();
   };

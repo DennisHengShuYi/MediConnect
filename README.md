@@ -187,7 +187,7 @@ Both versions show the same files, and the pages use the same addresses as Postm
 | Function | What it does |
 |---|---|
 | `api(method, address, body)` | Calls your controller or servlet with the sign-in token, and gives you the answer |
-| `onSubmit(form, action)` | Runs your action when the form is sent, and shows the error if it fails |
+| `onSubmit(form, action)` | Checks the fields, runs your action when the form is sent, and shows the error if it fails |
 | `showTable(...)` | Shows a list as a table, or a message when it is empty |
 | `showMessage(...)` | Shows a success or error message |
 
@@ -195,6 +195,9 @@ Things to know:
 
 - **Hiding a page does not protect it.** Your controller or servlet must still check the role itself.
 - **Use `textContent`, never `innerHTML`.** Otherwise a name containing code would run in the browser.
+- **Put the rules of a field in the HTML**: `required`, `pattern`, `min` or `max`. `onSubmit` then shows an
+  error under every wrong field. Except for `required`, write the message in `data-error`. See
+  `user/register.html`.
 - **Scripts and styles go in their own files.** The browser blocks them inside the HTML.
 - **Use the colours in `shared/style.css`**, such as `var(--accent)`. They also work in dark mode.
 

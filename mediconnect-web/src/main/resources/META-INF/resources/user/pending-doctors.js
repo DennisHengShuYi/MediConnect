@@ -9,14 +9,24 @@ const approve = setUpDialog(document.querySelector('#approve'), async ({ consult
   if (!/^\d+(\.\d+)?$/.test(fee)) {
     throw new Error('Please enter the consultation fee as a number, such as 250 or 250.50.');
   }
-  await api('POST', `/api/users/${doctor.doctorId}/approve`, { consultationFee: fee });
-  await finish(`${doctor.name} is approved and can sign in now.`);
+  await decide(doctor, 'approve', { consultationFee: fee }, `${doctor.name} is approved and can sign in now.`);
 });
 
 const reject = setUpDialog(document.querySelector('#reject'), async (typed, doctor) => {
-  await api('POST', `/api/users/${doctor.doctorId}/reject`, typed);
-  await finish(`${doctor.name} is rejected.`);
+  await decide(doctor, 'reject', typed, `${doctor.name} is rejected.`);
 });
+
+/** When another admin was first, this list is old. So the dialog closes and the list is loaded again. */
+async function decide(doctor, decision, details, done) {
+  try {
+    await api('POST', `/api/users/${doctor.doctorId}/${decision}`, details);
+  } catch (problem) {
+    if (problem.code !== 'CONFLICT') throw problem;
+    await finish(problem.message, 'error');
+    return;
+  }
+  await finish(done);
+}
 
 function buttonsFor(doctor) {
   const yes = element('button', { type: 'button' }, 'Approve');
@@ -55,12 +65,12 @@ async function load() {
 }
 
 /** The change is saved by now, so a problem with the list must not look like a problem with the change. */
-async function finish(text) {
+async function finish(text, kind) {
   try {
     await load();
-    showMessage(main, text);
+    showMessage(main, text, kind);
   } catch {
-    showMessage(main, `${text} Reload the page to see the new list.`);
+    showMessage(main, `${text} Reload the page to see the new list.`, kind);
   }
 }
 

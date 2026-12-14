@@ -287,6 +287,10 @@ legend {
   color: var(--muted);
 }
 
+.field .error {
+  color: var(--danger);
+}
+
 input,
 select,
 textarea {
@@ -300,6 +304,10 @@ textarea {
   font: inherit;
 }
 
+[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
 textarea {
   min-height: 92px;
   resize: vertical;
@@ -309,6 +317,8 @@ textarea {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 16px;
+  /* So an error under one field does not stretch the other. */
+  align-items: start;
 }
 
 /* Two or more choices next to each other. */
