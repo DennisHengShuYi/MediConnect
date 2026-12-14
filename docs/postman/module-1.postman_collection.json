@@ -1,0 +1,1610 @@
+{
+  "info": {
+    "name": "MediConnect: Module 1, User Management",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Every use case of Module 1 and its main errors. It works on both versions.\n\n1. Set the variable baseUrl: http://localhost:8080 for Spring Boot, or http://localhost:8181 for Karaf.\n2. Set adminPassword to the password of the first admin. Do not save it into the file in Git.\n3. Run the whole collection from top to bottom. Each run makes its own new accounts."
+  },
+  "item": [
+    {
+      "name": "Start",
+      "item": [
+        {
+          "name": "Sign in as admin",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/sign-in",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// A new number for every run, so the accounts of an earlier run are never reused.",
+                  "pm.collectionVariables.set('run', Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Role is admin\", () => pm.expect(body.role).to.eql(\"ADMIN\"));",
+                  "pm.collectionVariables.set('adminToken', body.token);",
+                  "pm.collectionVariables.set('adminId', body.userId);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "UC1.1 Register",
+      "item": [
+        {
+          "name": "Register a patient",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Patient\",\n  \"email\": \"patient-{{run}}@example.com\",\n  \"password\": \"test-password-1\",\n  \"contactNumber\": \"0123456789\",\n  \"role\": \"PATIENT\",\n  \"dateOfBirth\": \"2000-12-15\",\n  \"gender\": \"FEMALE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Active at once\", () => pm.expect(body.status).to.eql(\"ACTIVE\"));",
+                  "pm.test('No password in the answer', () => pm.expect(pm.response.text()).not.to.include('assword'));",
+                  "pm.collectionVariables.set('patientId', body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register a doctor",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Dr Test Amir\",\n  \"email\": \"doctor-a-{{run}}@example.com\",\n  \"password\": \"test-password-1\",\n  \"contactNumber\": \"0123456789\",\n  \"role\": \"DOCTOR\",\n  \"specialization\": \"Cardiology\",\n  \"qualification\": \"MBBS (UM)\",\n  \"licenceNumber\": \"MMC-12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Waits for an admin\", () => pm.expect(body.status).to.eql(\"PENDING\"));",
+                  "pm.collectionVariables.set('doctorId', body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register a second doctor",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Dr Test Bala\",\n  \"email\": \"doctor-b-{{run}}@example.com\",\n  \"password\": \"test-password-1\",\n  \"contactNumber\": \"0123456789\",\n  \"role\": \"DOCTOR\",\n  \"specialization\": \"Cardiology\",\n  \"qualification\": \"MBBS (UM)\",\n  \"licenceNumber\": \"MMC-12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('secondDoctorId', body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: email already registered",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Patient\",\n  \"email\": \"PATIENT-{{run}}@example.com\",\n  \"password\": \"test-password-1\",\n  \"contactNumber\": \"0123456789\",\n  \"role\": \"PATIENT\",\n  \"dateOfBirth\": \"2000-12-15\",\n  \"gender\": \"FEMALE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Code is CONFLICT\", () => pm.expect(body.code).to.eql(\"CONFLICT\"));",
+                  "pm.test(\"Message: This email address is already registered.\", () => pm.expect(body.message).to.eql(\"This email address is already registered.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: contact number of 9 digits",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Patient\",\n  \"email\": \"new-{{run}}@example.com\",\n  \"password\": \"test-password-1\",\n  \"contactNumber\": \"012345678\",\n  \"role\": \"PATIENT\",\n  \"dateOfBirth\": \"2000-12-15\",\n  \"gender\": \"FEMALE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Code is VALIDATION\", () => pm.expect(body.code).to.eql(\"VALIDATION\"));",
+                  "pm.test(\"Message: The contact number must be exactly 10 digits.\", () => pm.expect(body.message).to.eql(\"The contact number must be exactly 10 digits.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: password too short",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Patient\",\n  \"email\": \"new-{{run}}@example.com\",\n  \"password\": \"short\",\n  \"contactNumber\": \"0123456789\",\n  \"role\": \"PATIENT\",\n  \"dateOfBirth\": \"2000-12-15\",\n  \"gender\": \"FEMALE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Code is VALIDATION\", () => pm.expect(body.code).to.eql(\"VALIDATION\"));",
+                  "pm.test(\"Message: The password must have at least 8 characters.\", () => pm.expect(body.message).to.eql(\"The password must have at least 8 characters.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: nobody can register as an admin",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Patient\",\n  \"email\": \"new-{{run}}@example.com\",\n  \"password\": \"test-password-1\",\n  \"contactNumber\": \"0123456789\",\n  \"role\": \"ADMIN\",\n  \"dateOfBirth\": \"2000-12-15\",\n  \"gender\": \"FEMALE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Code is VALIDATION\", () => pm.expect(body.code).to.eql(\"VALIDATION\"));",
+                  "pm.test(\"Message: Please choose the role patient or doctor.\", () => pm.expect(body.message).to.eql(\"Please choose the role patient or doctor.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add an admin",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/admins",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Admin\",\n  \"email\": \"admin-{{run}}@example.com\",\n  \"password\": \"test-password-1\",\n  \"contactNumber\": \"0123456789\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Role is admin\", () => pm.expect(body.role).to.eql(\"ADMIN\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "UC1.2 Sign in and out",
+      "item": [
+        {
+          "name": "Sign in as the patient",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/sign-in",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"patient-{{run}}@example.com\",\n  \"password\": \"test-password-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Role is patient\", () => pm.expect(body.role).to.eql(\"PATIENT\"));",
+                  "pm.collectionVariables.set('patientToken', body.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: wrong password",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/sign-in",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"patient-{{run}}@example.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Code is UNAUTHENTICATED\", () => pm.expect(body.code).to.eql(\"UNAUTHENTICATED\"));",
+                  "pm.test(\"Message: Incorrect email or password.\", () => pm.expect(body.message).to.eql(\"Incorrect email or password.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: unknown email gives the same answer",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/sign-in",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nobody-{{run}}@example.com\",\n  \"password\": \"test-password-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Code is UNAUTHENTICATED\", () => pm.expect(body.code).to.eql(\"UNAUTHENTICATED\"));",
+                  "pm.test(\"Message: Incorrect email or password.\", () => pm.expect(body.message).to.eql(\"Incorrect email or password.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: the doctor is not approved yet",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/sign-in",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"doctor-a-{{run}}@example.com\",\n  \"password\": \"test-password-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Code is FORBIDDEN\", () => pm.expect(body.code).to.eql(\"FORBIDDEN\"));",
+                  "pm.test(\"Message: Your account is pending. You can sign in after an admin approves it.\", () => pm.expect(body.message).to.eql(\"Your account is pending. You can sign in after an admin approves it.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign out",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/sign-out",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{patientToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: the token no longer works",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/me",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{patientToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Code is UNAUTHENTICATED\", () => pm.expect(body.code).to.eql(\"UNAUTHENTICATED\"));",
+                  "pm.test(\"Message: Please sign in.\", () => pm.expect(body.message).to.eql(\"Please sign in.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign in again",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/sign-in",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"patient-{{run}}@example.com\",\n  \"password\": \"test-password-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('patientToken', body.token);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "UC1.3 and UC1.3a Reset password",
+      "item": [
+        {
+          "name": "Ask for a link",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/forgot-password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"patient-{{run}}@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"The usual message\", () => pm.expect(body.message).to.eql(\"If this email address is registered, a link is on its way. If nothing arrives, please try again later.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "An unknown email gives the same answer",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/forgot-password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nobody-{{run}}@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"The usual message\", () => pm.expect(body.message).to.eql(\"If this email address is registered, a link is on its way. If nothing arrives, please try again later.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: made-up link",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/reset-password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"made-up\",\n  \"newPassword\": \"new-password-1\",\n  \"confirmPassword\": \"new-password-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Code is VALIDATION\", () => pm.expect(body.code).to.eql(\"VALIDATION\"));",
+                  "pm.test(\"Message: This link has expired or was already used. Please ask for a new link.\", () => pm.expect(body.message).to.eql(\"This link has expired or was already used. Please ask for a new link.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: the passwords are different",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/reset-password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"made-up\",\n  \"newPassword\": \"new-password-1\",\n  \"confirmPassword\": \"new-password-2\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Code is VALIDATION\", () => pm.expect(body.code).to.eql(\"VALIDATION\"));",
+                  "pm.test(\"Message: The two passwords do not match.\", () => pm.expect(body.message).to.eql(\"The two passwords do not match.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "By hand: use the link from the email or the log",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/reset-password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"test-password-1\",\n  \"confirmPassword\": \"test-password-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Copy what comes after #token= in the link into the variable resetToken, then send this again.",
+                  "if (!pm.variables.get('resetToken')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "UC1.4 Update profile",
+      "item": [
+        {
+          "name": "Open my profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/me",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{patientToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"My name\", () => pm.expect(body.name).to.eql(\"Test Patient\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change my profile",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Patient Aisyah\",\n  \"email\": \"patient-{{run}}@example.com\",\n  \"contactNumber\": \"0198765432\",\n  \"address\": \"1 Test Street, Kuala Lumpur\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{patientToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"New name\", () => pm.expect(body.name).to.eql(\"Test Patient Aisyah\"));",
+                  "pm.test(\"New contact number\", () => pm.expect(body.contactNumber).to.eql(\"0198765432\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: another person's email",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Patient\",\n  \"email\": \"doctor-a-{{run}}@example.com\",\n  \"contactNumber\": \"0198765432\",\n  \"address\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{patientToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Code is CONFLICT\", () => pm.expect(body.code).to.eql(\"CONFLICT\"));",
+                  "pm.test(\"Message: This email address is already registered.\", () => pm.expect(body.message).to.eql(\"This email address is already registered.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: not signed in",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/me",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Code is UNAUTHENTICATED\", () => pm.expect(body.code).to.eql(\"UNAUTHENTICATED\"));",
+                  "pm.test(\"Message: Please sign in.\", () => pm.expect(body.message).to.eql(\"Please sign in.\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "UC1.5 Approve or reject a doctor",
+      "item": [
+        {
+          "name": "List the doctors who wait",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/pending-doctors",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const mine = body.find((doctor) => doctor.doctorId === pm.collectionVariables.get('doctorId'));",
+                  "pm.test('The new doctor is in the list', () => pm.expect(mine.licenceNumber).to.eql('MMC-12345'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: a patient cannot see the list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/pending-doctors",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{patientToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Code is FORBIDDEN\", () => pm.expect(body.code).to.eql(\"FORBIDDEN\"));",
+                  "pm.test(\"Message: You are not allowed to do this.\", () => pm.expect(body.message).to.eql(\"You are not allowed to do this.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: fee too low",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/{{doctorId}}/approve",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"consultationFee\": 199.99\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Code is VALIDATION\", () => pm.expect(body.code).to.eql(\"VALIDATION\"));",
+                  "pm.test(\"Message: The consultation fee must be between RM 200 and RM 2,000.\", () => pm.expect(body.message).to.eql(\"The consultation fee must be between RM 200 and RM 2,000.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Approve the doctor",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/{{doctorId}}/approve",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"consultationFee\": 250.5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Active now\", () => pm.expect(body.status).to.eql(\"ACTIVE\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: already approved",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/{{doctorId}}/approve",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"consultationFee\": 250\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Code is CONFLICT\", () => pm.expect(body.code).to.eql(\"CONFLICT\"));",
+                  "pm.test(\"Message: This doctor has already been approved or rejected.\", () => pm.expect(body.message).to.eql(\"This doctor has already been approved or rejected.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: reject without a reason",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/{{secondDoctorId}}/reject",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Code is VALIDATION\", () => pm.expect(body.code).to.eql(\"VALIDATION\"));",
+                  "pm.test(\"Message: Please enter the reason.\", () => pm.expect(body.message).to.eql(\"Please enter the reason.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject the second doctor",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/{{secondDoctorId}}/reject",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Licence number not found\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Rejected\", () => pm.expect(body.status).to.eql(\"REJECTED\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The approved doctor can sign in",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/sign-in",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"doctor-a-{{run}}@example.com\",\n  \"password\": \"test-password-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Role is doctor\", () => pm.expect(body.role).to.eql(\"DOCTOR\"));",
+                  "pm.collectionVariables.set('doctorToken', body.token);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "UC1.6 Deactivate and reactivate",
+      "item": [
+        {
+          "name": "Search for the doctor",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/users?search=doctor-a-{{run}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Finds one account', () => pm.expect(body.map((user) => user.name)).to.eql(['Dr Test Amir']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deactivate the doctor",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/{{doctorId}}/deactivate",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: the doctor is signed out",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/me",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{doctorToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Code is UNAUTHENTICATED\", () => pm.expect(body.code).to.eql(\"UNAUTHENTICATED\"));",
+                  "pm.test(\"Message: Please sign in.\", () => pm.expect(body.message).to.eql(\"Please sign in.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: the doctor cannot sign in",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/sign-in",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"doctor-a-{{run}}@example.com\",\n  \"password\": \"test-password-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Code is FORBIDDEN\", () => pm.expect(body.code).to.eql(\"FORBIDDEN\"));",
+                  "pm.test(\"Message: Your account is deactivated.\", () => pm.expect(body.message).to.eql(\"Your account is deactivated.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: already deactivated",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/{{doctorId}}/deactivate",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Code is CONFLICT\", () => pm.expect(body.code).to.eql(\"CONFLICT\"));",
+                  "pm.test(\"Message: Only an active account can be deactivated.\", () => pm.expect(body.message).to.eql(\"Only an active account can be deactivated.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: your own account",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/{{adminId}}/deactivate",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Code is FORBIDDEN\", () => pm.expect(body.code).to.eql(\"FORBIDDEN\"));",
+                  "pm.test(\"Message: You cannot deactivate your own account.\", () => pm.expect(body.message).to.eql(\"You cannot deactivate your own account.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reactivate the doctor",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/{{doctorId}}/reactivate",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: not deactivated",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/{{doctorId}}/reactivate",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Code is CONFLICT\", () => pm.expect(body.code).to.eql(\"CONFLICT\"));",
+                  "pm.test(\"Message: Only a deactivated account can be reactivated.\", () => pm.expect(body.message).to.eql(\"Only a deactivated account can be reactivated.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: this account does not exist",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/999999999/deactivate",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Code is NOT_FOUND\", () => pm.expect(body.code).to.eql(\"NOT_FOUND\"));",
+                  "pm.test(\"Message: This account does not exist.\", () => pm.expect(body.message).to.eql(\"This account does not exist.\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "UC1.7 List patients",
+      "item": [
+        {
+          "name": "List every patient",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/patients",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Only patients', () => pm.expect(body.every((user) => user.role === 'PATIENT')).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search for the patient",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/patients?search=patient-{{run}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Finds the patient', () => pm.expect(body.map((user) => user.name)).to.eql(['Test Patient Aisyah']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Nobody found",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/patients?search=nobody-{{run}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Empty list', () => pm.expect(body).to.eql([]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "adminEmail",
+      "value": "admin@mediconnect.local"
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
+      "key": "resetToken",
+      "value": ""
+    }
+  ]
+}
