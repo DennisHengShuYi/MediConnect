@@ -53,7 +53,7 @@ Write your name in the Owner column when you choose a module.
 | 1 | User Management | `user` | Dennis Heng Shu Yi | `IUserService`, `IAuthService` | 8 |
 | 2 | Doctor Management | `doctor` | | `IDoctorService` | 8 |
 | 3 | Appointment Management | `appointment` | | `IAppointmentService` | 9 |
-| 4 | Medical Records | `records` | | `IMedicalRecordService` | 6 |
+| 4 | Medical Records | `records` | Cynthia Ong Ka| `IMedicalRecordService` | 6 |
 | 5 | Prescription & Billing | `billing` | | `IPrescriptionService`, `IBillingService` | 7 |
 
 Module 3 is the largest. It also covers notifications, the hourly reminder job and UC2.5a, which flags
@@ -353,7 +353,7 @@ Change ⬜ to ✅ when the part works and is merged into `main`.
 
 | Use case | Spring Boot | OSGi | Tests |
 |---|:---:|:---:|:---:|
-| UC4.1 Record Allergies | ⬜ | ⬜ | ⬜ |
+| UC4.1 Record Allergies | ✅| ⬜ | ⬜ |
 | UC4.2 View Own Record History | ⬜ | ⬜ | ⬜ |
 | UC4.3 Download Medical Record as PDF | ⬜ | ⬜ | ⬜ |
 | UC4.4 Add Consultation Notes | ⬜ | ⬜ | ⬜ |
