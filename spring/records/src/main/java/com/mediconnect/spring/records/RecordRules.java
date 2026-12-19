@@ -4,10 +4,14 @@ import com.mediconnect.api.ErrorCode;
 import com.mediconnect.api.MediConnectException;
 import com.mediconnect.api.dto.AllergySeverity;
 
-/** What a valid allergy looks like. The OSGi version must use the same rules and the same messages. */
+/** What valid records look like. The OSGi version must use the same rules and the same messages. */
 final class RecordRules {
 
     static final int ALLERGY_NAME_LENGTH = 100;
+    /** The same length as a name in the User module. */
+    static final int PERSON_NAME_LENGTH = 100;
+    static final int NOTES_LENGTH = 5000;
+    static final int DIAGNOSIS_LENGTH = 1000;
 
     private RecordRules() {
     }
@@ -29,6 +33,18 @@ final class RecordRules {
             throw invalid("Please choose how severe the allergy is: mild, moderate or severe.");
         }
         return severity;
+    }
+
+    /** The notes without spaces or empty lines at the start or the end. Lines inside the notes are kept. */
+    static String requireNotes(String value) {
+        if (value == null || value.isBlank()) {
+            throw invalid("Please enter the consultation notes.");
+        }
+        String notes = value.strip();
+        if (notes.length() > NOTES_LENGTH) {
+            throw invalid("The notes are too long. Use at most " + NOTES_LENGTH + " characters.");
+        }
+        return notes;
     }
 
     static MediConnectException invalid(String message) {
