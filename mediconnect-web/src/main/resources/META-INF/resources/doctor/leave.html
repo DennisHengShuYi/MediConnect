@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Only files from this app may run, so put your script in its own file. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+  <title>My leave | MediConnect</title>
+  <link rel="icon" href="/shared/logo.svg">
+  <link rel="stylesheet" href="/shared/style.css">
+  <script type="module" src="/doctor/leave.js"></script>
+</head>
+<body>
+  <main hidden>
+    <div class="toolbar">
+      <h1>My leave</h1>
+      <button type="button" id="open-block">Block dates</button>
+    </div>
+    <p class="muted">Patients cannot book you on these dates.</p>
+    <div class="table" id="leaves"></div>
+
+    <dialog id="block" aria-labelledby="block-title">
+      <form novalidate>
+        <h2 id="block-title">Block leave dates</h2>
+        <div class="two">
+          <div class="field">
+            <label for="start">First day</label>
+            <input id="start" name="startDate" type="date" required data-error="The first day cannot be in the past.">
+          </div>
+          <div class="field">
+            <label for="end">Last day</label>
+            <input id="end" name="endDate" type="date" required data-error="The last day cannot be in the past.">
+          </div>
+        </div>
+        <div class="field">
+          <label for="reason">Reason (optional)</label>
+          <textarea id="reason" name="reason" maxlength="255"></textarea>
+        </div>
+        <div class="buttons">
+          <button>Block dates</button>
+          <button type="button" class="quiet" data-cancel>Cancel</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="cancel" aria-labelledby="cancel-title">
+      <form novalidate>
+        <h2 id="cancel-title"></h2>
+        <p>Patients can book you on these dates again.</p>
+        <div class="buttons">
+          <button class="danger">Cancel leave</button>
+          <button type="button" class="quiet" data-cancel>Keep leave</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+</body>
+</html>

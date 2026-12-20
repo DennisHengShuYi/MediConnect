@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Only files from this app may run, so put your script in its own file. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+  <title>Find a doctor | MediConnect</title>
+  <link rel="icon" href="/shared/logo.svg">
+  <link rel="stylesheet" href="/shared/style.css">
+  <script type="module" src="/doctor/find-doctors.js"></script>
+</head>
+<body>
+  <main hidden>
+    <h1>Find a doctor</h1>
+    <form class="search" id="search">
+      <div class="field">
+        <label for="specialization">Specialization</label>
+        <select id="specialization" name="specialization">
+          <option value="">All specializations</option>
+        </select>
+      </div>
+      <button>Search</button>
+    </form>
+    <div class="table" id="doctors"></div>
+
+    <dialog id="profile" aria-labelledby="profile-name">
+      <div class="stack">
+        <h2 id="profile-name"></h2>
+        <dl class="facts" id="profile-facts"></dl>
+        <h2>Working hours</h2>
+        <div class="table" id="profile-hours"></div>
+        <div class="buttons">
+          <button type="button" class="quiet" id="close-profile">Close</button>
+        </div>
+      </div>
+    </dialog>
+  </main>
+</body>
+</html>

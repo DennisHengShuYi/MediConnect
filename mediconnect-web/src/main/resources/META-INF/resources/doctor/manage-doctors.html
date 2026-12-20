@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Only files from this app may run, so put your script in its own file. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+  <title>Manage doctors | MediConnect</title>
+  <link rel="icon" href="/shared/logo.svg">
+  <link rel="stylesheet" href="/shared/style.css">
+  <script type="module" src="/doctor/manage-doctors.js"></script>
+</head>
+<body>
+  <main class="wide" hidden>
+    <div class="toolbar">
+      <h1>Manage doctors</h1>
+      <button type="button" id="open-add">Add a doctor</button>
+    </div>
+    <div class="table" id="doctors"></div>
+
+    <dialog id="add" aria-labelledby="add-title">
+      <form novalidate>
+        <h2 id="add-title">Add a doctor</h2>
+        <div class="field">
+          <label for="name">Name</label>
+          <input id="name" name="name" required maxlength="100">
+        </div>
+        <div class="field">
+          <label for="email">Email address</label>
+          <input id="email" name="email" type="email" required maxlength="254" aria-describedby="email-help">
+          <small id="email-help">The doctor gets a link here to choose a password.</small>
+        </div>
+        <div class="two">
+          <div class="field">
+            <label for="contact">Contact number</label>
+            <input id="contact" name="contactNumber" required inputmode="numeric" pattern="\d{10}"
+              data-error="The contact number must have 10 digits.">
+          </div>
+          <div class="field">
+            <label for="add-specialization">Specialization</label>
+            <input id="add-specialization" name="specialization" required maxlength="100">
+          </div>
+          <div class="field">
+            <label for="add-qualification">Qualification</label>
+            <input id="add-qualification" name="qualification" required maxlength="100">
+          </div>
+          <div class="field">
+            <label for="add-licence">Licence number</label>
+            <input id="add-licence" name="licenceNumber" required maxlength="50">
+          </div>
+        </div>
+        <div class="field">
+          <label for="add-fee">Consultation fee (RM)</label>
+          <input id="add-fee" name="consultationFee" required inputmode="decimal" value="200" pattern="\s*\d+(\.\d+)?\s*"
+            data-error="Please enter a number, such as 250 or 250.50." aria-describedby="add-fee-help">
+          <small id="add-fee-help">From RM 200 to RM 2,000.</small>
+        </div>
+        <div class="buttons">
+          <button>Add doctor</button>
+          <button type="button" class="quiet" data-cancel>Cancel</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="edit" aria-labelledby="edit-title">
+      <form novalidate>
+        <h2 id="edit-title"></h2>
+        <div class="field">
+          <label for="edit-specialization">Specialization</label>
+          <input id="edit-specialization" name="specialization" required maxlength="100">
+        </div>
+        <div class="field">
+          <label for="edit-qualification">Qualification</label>
+          <input id="edit-qualification" name="qualification" required maxlength="100">
+        </div>
+        <div class="field">
+          <label for="edit-licence">Licence number</label>
+          <input id="edit-licence" name="licenceNumber" required maxlength="50">
+        </div>
+        <div class="field">
+          <label for="edit-fee">Consultation fee (RM)</label>
+          <input id="edit-fee" name="consultationFee" required inputmode="decimal" pattern="\s*\d+(\.\d+)?\s*"
+            data-error="Please enter a number, such as 250 or 250.50." aria-describedby="edit-fee-help">
+          <small id="edit-fee-help">From RM 200 to RM 2,000.</small>
+        </div>
+        <div class="buttons">
+          <button>Save changes</button>
+          <button type="button" class="quiet" data-cancel>Cancel</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="remove" aria-labelledby="remove-title">
+      <form novalidate>
+        <h2 id="remove-title"></h2>
+        <p>Patients will not find this doctor any more, and the doctor cannot sign in. The record is kept for old
+          appointments and bills.</p>
+        <div class="buttons">
+          <button class="danger">Remove doctor</button>
+          <button type="button" class="quiet" data-cancel>Cancel</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+</body>
+</html>
