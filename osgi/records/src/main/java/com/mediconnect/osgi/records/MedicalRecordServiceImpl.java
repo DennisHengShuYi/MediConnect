@@ -221,10 +221,28 @@ public class MedicalRecordServiceImpl implements IMedicalRecordService {
         throw notBuilt("UC4.3");
     }
 
+        // ---- UC4.5 Record diagnosis ----
+
     @Override
     public ConsultationRecordDto recordDiagnosis(Long doctorId, Long recordId, String diagnosis) {
-        throw notBuilt("UC4.5");
+        String value = RecordRules.requireDiagnosis(diagnosis);
+        try (Connection connection = database.getConnection()) {
+            ConsultationRecordDto existing = findRecord(connection, recordId);
+            if (!doctorId.equals(existing.doctorId())) {
+                throw new MediConnectException(ErrorCode.FORBIDDEN, "This is not your record.");
+            }
+            try (PreparedStatement statement = connection
+                    .prepareStatement("UPDATE consultation_record SET diagnosis = ? WHERE id = ?")) {
+                bind(statement, value, recordId);
+                statement.executeUpdate();
+            }
+            return new ConsultationRecordDto(existing.id(), existing.appointmentId(), existing.doctorId(),
+                    existing.doctorName(), existing.consultedAt(), existing.notes(), value);
+        } catch (SQLException e) {
+            throw new IllegalStateException("Could not save the diagnosis", e);
+        }
     }
+
 
     @Override
     public MedicalHistoryDto getPatientHistory(Long doctorId, Long patientId) {
