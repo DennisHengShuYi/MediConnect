@@ -93,7 +93,7 @@ class RecordServletTest extends ServletTestBase {
         send("POST", "/1", DOCTOR, "{\"appointmentId\": 100, \"notes\": \"Notes\"}").assertError(404, "NOT_FOUND");
         send("PUT", null, DOCTOR, "{\"notes\": \"Notes\"}").assertError(404, "NOT_FOUND");
         send("PUT", "/1", DOCTOR, "{\"notes\": \"Notes\"}").assertError(404, "NOT_FOUND");
-        send("PUT", "/1/diagnosis", DOCTOR, "{\"notes\": \"Notes\"}").assertError(404, "NOT_FOUND");
+        send("PUT", "/1/prescription", DOCTOR, "{\"notes\": \"Notes\"}").assertError(404, "NOT_FOUND");
         send("PUT", "/abc/notes", DOCTOR, "{\"notes\": \"Notes\"}").assertError(400, "VALIDATION");
 
         verifyNoInteractions(records);

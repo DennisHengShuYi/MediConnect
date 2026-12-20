@@ -53,12 +53,17 @@ public class RecordServlet extends JsonServlet {
     protected void doPut(HttpServletRequest request, HttpServletResponse response) {
         CurrentUser doctor = requireDoctor(request);
         List<String> parts = pathParts(request);
-        if (parts.size() != 2 || !parts.get(1).equals("notes")) {
+        if (parts.size() != 2 || !(parts.get(1).equals("notes") || parts.get(1).equals("diagnosis"))) {
             throw unknownAddress();
         }
         Long recordId = parseId(parts.get(0));
-        writeJson(response, 200,
-                records.updateNotes(doctor.userId(), recordId, readBody(request, NotesRequest.class).notes()));
+        if (parts.get(1).equals("notes")) {
+            writeJson(response, 200,
+                    records.updateNotes(doctor.userId(), recordId, readBody(request, NotesRequest.class).notes()));
+        } else {
+            writeJson(response, 200, records.recordDiagnosis(doctor.userId(), recordId,
+                    readBody(request, DiagnosisRequest.class).diagnosis()));
+        }
     }
 
     private CurrentUser requireDoctor(HttpServletRequest request) {
