@@ -13,4 +13,12 @@
 	<name>MediConnect Spring: Doctor Management</name>
 
 	<!-- Add libraries that only this module needs here. -->
+	<dependencies>
+		<!-- A database in memory, so this module's tests need no MySQL and leave nothing behind. -->
+		<dependency>
+			<groupId>com.h2database</groupId>
+			<artifactId>h2</artifactId>
+			<scope>test</scope>
+		</dependency>
+	</dependencies>
 </project>
