@@ -136,10 +136,20 @@ class MedicalRecordServiceImpl implements IMedicalRecordService {
         throw notBuilt("UC4.3");
     }
 
+        // ---- UC4.5 Record diagnosis ----
+
     @Override
     public ConsultationRecordDto recordDiagnosis(Long doctorId, Long recordId, String diagnosis) {
-        throw notBuilt("UC4.5");
+        String value = RecordRules.requireDiagnosis(diagnosis);
+        ConsultationRecord consultation = consultations.findById(recordId)
+                .orElseThrow(() -> new MediConnectException(ErrorCode.NOT_FOUND, "This record does not exist."));
+        if (!doctorId.equals(consultation.getDoctorId())) {
+            throw new MediConnectException(ErrorCode.FORBIDDEN, "This is not your record.");
+        }
+        consultation.setDiagnosis(value);
+        return consultations.saveAndFlush(consultation).toDto();
     }
+
 
     @Override
     public MedicalHistoryDto getPatientHistory(Long doctorId, Long patientId) {

@@ -60,4 +60,16 @@ class RecordController {
     private CurrentUser requireDoctor(String header) {
         return auth.requireRole(BearerTokens.fromHeader(header), Role.DOCTOR);
     }
+
+        record DiagnosisRequest(String diagnosis) {
+    }
+
+    /** UC4.5. Only the treating doctor from the token can record diagnosis. */
+    @PutMapping("/{id}/diagnosis")
+    ConsultationRecordDto recordDiagnosis(@RequestHeader(HttpHeaders.AUTHORIZATION) String header,
+            @PathVariable Long id, @RequestBody DiagnosisRequest request) {
+        return records.recordDiagnosis(requireDoctor(header).userId(), id,
+                request == null ? null : request.diagnosis());
+    }
+
 }
