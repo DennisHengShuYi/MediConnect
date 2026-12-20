@@ -51,7 +51,7 @@ Write your name in the Owner column when you choose a module.
 | # | Module | Folder | Owner | Interfaces to implement | Use cases |
 |---|---|---|---|---|---:|
 | 1 | User Management | `user` | Dennis Heng Shu Yi | `IUserService`, `IAuthService` | 8 |
-| 2 | Doctor Management | `doctor` | | `IDoctorService` | 8 |
+| 2 | Doctor Management | `doctor` | Anas Saleh Gumaan Ba Bukair | `IDoctorService` | 8 |
 | 3 | Appointment Management | `appointment` | | `IAppointmentService` | 9 |
 | 4 | Medical Records | `records` | | `IMedicalRecordService` | 6 |
 | 5 | Prescription & Billing | `billing` | | `IPrescriptionService`, `IBillingService` | 7 |
