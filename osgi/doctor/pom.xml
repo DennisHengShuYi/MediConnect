@@ -20,6 +20,13 @@
 			<artifactId>mediconnect-osgi-common</artifactId>
 			<version>${project.version}</version>
 		</dependency>
+		<!-- Shows the log in tests. Karaf has its own log. -->
+		<dependency>
+			<groupId>org.slf4j</groupId>
+			<artifactId>slf4j-simple</artifactId>
+			<version>1.7.36</version>
+			<scope>test</scope>
+		</dependency>
 	</dependencies>
 
 	<build>
@@ -31,6 +38,7 @@
 					<instructions>
 						<Bundle-SymbolicName>mediconnect.doctor</Bundle-SymbolicName>
 						<!-- Nothing is exported: other modules use this one through mediconnect-api. -->
+						<Export-Package>!*</Export-Package>
 						<Private-Package>com.mediconnect.osgi.doctor.*</Private-Package>
 					</instructions>
 				</configuration>
