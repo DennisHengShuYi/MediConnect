@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Only files from this app may run, so put your script in its own file. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+  <title>My working hours | MediConnect</title>
+  <link rel="icon" href="/shared/logo.svg">
+  <link rel="stylesheet" href="/shared/style.css">
+  <script type="module" src="/doctor/working-hours.js"></script>
+</head>
+<body>
+  <main hidden>
+    <div class="toolbar">
+      <h1>My working hours</h1>
+      <button type="button" id="open-add">Add hours</button>
+    </div>
+    <p class="muted">These are the hours of every week. Patients see them on your profile.</p>
+    <div class="table" id="hours"></div>
+
+    <dialog id="edit" aria-labelledby="edit-title">
+      <form novalidate>
+        <h2 id="edit-title"></h2>
+        <div class="field">
+          <label for="day">Day</label>
+          <select id="day" name="day">
+            <option value="MONDAY">Monday</option>
+            <option value="TUESDAY">Tuesday</option>
+            <option value="WEDNESDAY">Wednesday</option>
+            <option value="THURSDAY">Thursday</option>
+            <option value="FRIDAY">Friday</option>
+            <option value="SATURDAY">Saturday</option>
+            <option value="SUNDAY">Sunday</option>
+          </select>
+        </div>
+        <div class="two">
+          <div class="field">
+            <label for="start">Start time</label>
+            <input id="start" name="startTime" type="time" required value="09:00">
+          </div>
+          <div class="field">
+            <label for="end">End time</label>
+            <input id="end" name="endTime" type="time" required value="17:00">
+          </div>
+        </div>
+        <div class="buttons">
+          <button>Save hours</button>
+          <button type="button" class="quiet" data-cancel>Cancel</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="remove" aria-labelledby="remove-title">
+      <form novalidate>
+        <h2 id="remove-title"></h2>
+        <p>Patients cannot book these hours any more. Appointments that are already booked stay.</p>
+        <div class="buttons">
+          <button class="danger">Remove hours</button>
+          <button type="button" class="quiet" data-cancel>Cancel</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+</body>
+</html>

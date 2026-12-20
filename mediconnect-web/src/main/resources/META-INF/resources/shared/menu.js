@@ -29,4 +29,30 @@ export const MENU = [
     roles: ['PATIENT', 'DOCTOR', 'ADMIN'],
     about: 'Change your name and contact details.',
   },
+
+  // Module 2: Doctor Management
+  {
+    label: 'Find a doctor',
+    address: '/doctor/find-doctors.html',
+    roles: ['PATIENT'],
+    about: 'Search by specialization, and see fees and working hours.',
+  },
+  {
+    label: 'Working hours',
+    address: '/doctor/working-hours.html',
+    roles: ['DOCTOR'],
+    about: 'Set the days and hours you are available.',
+  },
+  {
+    label: 'Leave',
+    address: '/doctor/leave.html',
+    roles: ['DOCTOR'],
+    about: 'Block the dates you are away.',
+  },
+  {
+    label: 'Manage doctors',
+    address: '/doctor/manage-doctors.html',
+    roles: ['ADMIN'],
+    about: 'Add, change and remove doctors.',
+  },
 ];
