@@ -4,10 +4,12 @@ import com.mediconnect.api.IAuthService;
 import com.mediconnect.api.IMedicalRecordService;
 import com.mediconnect.api.dto.ConsultationRecordDto;
 import com.mediconnect.api.dto.CurrentUser;
+import com.mediconnect.api.dto.MedicalHistoryDto;
 import com.mediconnect.api.dto.Role;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -30,6 +32,12 @@ class RecordController {
         this.auth = auth;
     }
 
+    /** UC4.2. A patient reads their own allergies and records, newest first. */
+    @GetMapping("/me")
+    MedicalHistoryDto myHistory(@RequestHeader(HttpHeaders.AUTHORIZATION) String header) {
+        return records.getOwnHistory(requirePatient(header).userId());
+    }
+
     /** UC4.4. The doctor comes from the token, so nobody can add notes as someone else. */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -43,6 +51,10 @@ class RecordController {
     ConsultationRecordDto updateNotes(@RequestHeader(HttpHeaders.AUTHORIZATION) String header,
             @PathVariable Long id, @RequestBody NotesRequest request) {
         return records.updateNotes(requireDoctor(header).userId(), id, request.notes());
+    }
+
+    private CurrentUser requirePatient(String header) {
+        return auth.requireRole(BearerTokens.fromHeader(header), Role.PATIENT);
     }
 
     private CurrentUser requireDoctor(String header) {

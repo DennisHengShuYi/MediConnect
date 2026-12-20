@@ -5,6 +5,7 @@ import java.util.List;
 import com.mediconnect.api.ErrorCode;
 import com.mediconnect.api.IAppointmentService;
 import com.mediconnect.api.IMedicalRecordService;
+import com.mediconnect.api.IUserService;
 import com.mediconnect.api.MediConnectException;
 import com.mediconnect.api.dto.AllergyDto;
 import com.mediconnect.api.dto.AllergyRequest;
@@ -12,6 +13,7 @@ import com.mediconnect.api.dto.AppointmentDto;
 import com.mediconnect.api.dto.AppointmentStatus;
 import com.mediconnect.api.dto.ConsultationRecordDto;
 import com.mediconnect.api.dto.MedicalHistoryDto;
+import com.mediconnect.api.dto.UserDto;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -25,6 +27,7 @@ class MedicalRecordServiceImpl implements IMedicalRecordService {
 
     private final AllergyRepository allergies;
     private final ConsultationRecordRepository consultations;
+    private final IUserService users;
 
     /**
      * The Appointment module is not built yet, so the app has no IAppointmentService and would not start if this
@@ -34,9 +37,10 @@ class MedicalRecordServiceImpl implements IMedicalRecordService {
     private final ObjectProvider<IAppointmentService> appointments;
 
     MedicalRecordServiceImpl(AllergyRepository allergies, ConsultationRecordRepository consultations,
-            ObjectProvider<IAppointmentService> appointments) {
+            IUserService users, ObjectProvider<IAppointmentService> appointments) {
         this.allergies = allergies;
         this.consultations = consultations;
+        this.users = users;
         this.appointments = appointments;
     }
 
@@ -113,12 +117,19 @@ class MedicalRecordServiceImpl implements IMedicalRecordService {
         return consultation.toDto();
     }
 
-    // ---- Not built yet. Replace each one with the real code, one use case at a time. ----
+    // ---- UC4.2 View own record history ----
 
     @Override
+    @Transactional(readOnly = true)
     public MedicalHistoryDto getOwnHistory(Long patientId) {
-        throw notBuilt("UC4.2");
+        UserDto patient = users.getUser(patientId);
+        List<ConsultationRecordDto> history = consultations
+                .findByPatientIdOrderByConsultedAtDescIdDesc(patientId).stream().map(ConsultationRecord::toDto)
+                .toList();
+        return new MedicalHistoryDto(patientId, patient.name(), getAllergies(patientId), history);
     }
+
+    // ---- Not built yet. Replace each one with the real code, one use case at a time. ----
 
     @Override
     public byte[] exportHistoryAsPdf(Long patientId) {
