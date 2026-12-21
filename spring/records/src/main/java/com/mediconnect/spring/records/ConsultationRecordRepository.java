@@ -10,4 +10,6 @@ interface ConsultationRecordRepository extends JpaRepository<ConsultationRecord,
 
     /** Newest first. Two records at the same time: the one added last comes first. */
     List<ConsultationRecord> findByPatientIdOrderByConsultedAtDescIdDesc(Long patientId);
+
+    
 }

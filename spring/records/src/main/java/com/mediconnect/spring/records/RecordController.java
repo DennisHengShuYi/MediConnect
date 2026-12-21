@@ -72,4 +72,12 @@ class RecordController {
                 request == null ? null : request.diagnosis());
     }
 
+    /** UC4.6. Only a doctor who has an appointment with this patient can read their history. */
+    @GetMapping("/patient/{patientId}")
+    MedicalHistoryDto patientHistory(@RequestHeader(HttpHeaders.AUTHORIZATION) String header,
+            @PathVariable Long patientId) {
+        return records.getPatientHistory(requireDoctor(header).userId(), patientId);
+    }
+
+
 }

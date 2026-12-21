@@ -117,20 +117,6 @@ class MedicalRecordServiceImpl implements IMedicalRecordService {
         return consultation.toDto();
     }
 
-    // ---- UC4.2 View own record history ----
-
-    @Override
-    @Transactional(readOnly = true)
-    public MedicalHistoryDto getOwnHistory(Long patientId) {
-        UserDto patient = users.getUser(patientId);
-        List<ConsultationRecordDto> history = consultations
-                .findByPatientIdOrderByConsultedAtDescIdDesc(patientId).stream().map(ConsultationRecord::toDto)
-                .toList();
-        return new MedicalHistoryDto(patientId, patient.name(), getAllergies(patientId), history);
-    }
-
-    // ---- Not built yet. Replace each one with the real code, one use case at a time. ----
-
     @Override
     public byte[] exportHistoryAsPdf(Long patientId) {
         throw notBuilt("UC4.3");
@@ -150,12 +136,6 @@ class MedicalRecordServiceImpl implements IMedicalRecordService {
         return consultations.saveAndFlush(consultation).toDto();
     }
 
-
-    @Override
-    public MedicalHistoryDto getPatientHistory(Long doctorId, Long patientId) {
-        throw notBuilt("UC4.6");
-    }
-
     /** Asks the Appointment module. It fails with NOT_FOUND itself when the appointment does not exist. */
     private AppointmentDto findAppointment(Long appointmentId) {
         IAppointmentService service = appointments.getIfAvailable();
@@ -167,6 +147,40 @@ class MedicalRecordServiceImpl implements IMedicalRecordService {
             throw new MediConnectException(ErrorCode.NOT_FOUND, "This appointment does not exist.");
         }
         return appointment;
+    }
+
+        // ---- UC4.6 View patient record history ----
+
+    @Override
+    @Transactional(readOnly = true)
+    public MedicalHistoryDto getOwnHistory(Long patientId) {
+        return historyOf(patientId);
+    }
+
+    // ---- UC4.6 View a patient's past records ----
+
+    @Override
+    @Transactional(readOnly = true)
+    public MedicalHistoryDto getPatientHistory(Long doctorId, Long patientId) {
+        if (patientId == null) {
+            throw RecordRules.invalid("Please choose the patient.");
+        }
+        IAppointmentService service = appointments.getIfAvailable();
+        if (service == null) {
+            throw new IllegalStateException("The Appointment module is not available.");
+        }
+        if (!service.hasAppointment(doctorId, patientId)) {
+            throw new MediConnectException(ErrorCode.FORBIDDEN, "You do not have an appointment with this patient.");
+        }
+        return historyOf(patientId);
+    }
+
+    private MedicalHistoryDto historyOf(Long patientId) {
+        UserDto patient = users.getUser(patientId);
+        List<ConsultationRecordDto> history = consultations
+                .findByPatientIdOrderByConsultedAtDescIdDesc(patientId).stream().map(ConsultationRecord::toDto)
+                .toList();
+        return new MedicalHistoryDto(patientId, patient.name(), getAllergies(patientId), history);
     }
 
     /** Two requests can both find the allergy free. The database then refuses the second one. */
