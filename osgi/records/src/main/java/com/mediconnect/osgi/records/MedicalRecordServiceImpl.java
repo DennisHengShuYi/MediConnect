@@ -7,6 +7,7 @@ import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
 import java.sql.Statement;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import javax.sql.DataSource;
@@ -262,11 +263,15 @@ public class MedicalRecordServiceImpl implements IMedicalRecordService {
         return historyOf(patientId);
     }
 
-    // ---- Not built yet ----
+    // ---- UC4.3 Download the medical record as a PDF ----
 
     @Override
     public byte[] exportHistoryAsPdf(Long patientId) {
-        throw notBuilt("UC4.3");
+        MedicalHistoryDto history = getOwnHistory(patientId);
+        if (history.records().isEmpty()) {
+            throw new MediConnectException(ErrorCode.NOT_FOUND, "You have no medical records to download.");
+        }
+        return HistoryPdf.create(history, LocalDate.now());
     }
 
     // ---- helpers ----

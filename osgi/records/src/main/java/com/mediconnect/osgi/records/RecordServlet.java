@@ -1,5 +1,7 @@
 package com.mediconnect.osgi.records;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.List;
 import javax.servlet.Servlet;
 import javax.servlet.http.HttpServletRequest;
@@ -29,16 +31,30 @@ public class RecordServlet extends JsonServlet {
 
     private final transient IMedicalRecordService records;
     private final transient IAuthService auth;
-    private CurrentUser requirePatient(HttpServletRequest request) {
-        return auth.requireRole(requireToken(request), Role.PATIENT);
-    }
-
 
     @Activate
     public RecordServlet(@Reference(name = "records") IMedicalRecordService records,
             @Reference(name = "auth") IAuthService auth) {
         this.records = records;
         this.auth = auth;
+    }
+
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response) {
+        List<String> parts = pathParts(request);
+        if (parts.size() == 1 && parts.get(0).equals("me")) {
+            CurrentUser patient = requirePatient(request);
+            writeJson(response, 200, records.getOwnHistory(patient.userId()));
+        } else if (parts.size() == 2 && parts.get(0).equals("me") && parts.get(1).equals("pdf")) {
+            CurrentUser patient = requirePatient(request);
+            sendPdf(response, records.exportHistoryAsPdf(patient.userId()));
+        } else if (parts.size() == 2 && parts.get(0).equals("patient")) {
+            CurrentUser doctor = requireDoctor(request);
+            writeJson(response, 200, records.getPatientHistory(doctor.userId(), parseId(parts.get(1))));
+        } else {
+            requireToken(request);
+            throw unknownAddress();
+        }
     }
 
     /** UC4.4. The doctor comes from the token, so nobody can add notes as someone else. */
@@ -70,6 +86,10 @@ public class RecordServlet extends JsonServlet {
         }
     }
 
+    private CurrentUser requirePatient(HttpServletRequest request) {
+        return auth.requireRole(requireToken(request), Role.PATIENT);
+    }
+
     private CurrentUser requireDoctor(HttpServletRequest request) {
         return auth.requireRole(requireToken(request), Role.DOCTOR);
     }
@@ -78,18 +98,15 @@ public class RecordServlet extends JsonServlet {
         return new MediConnectException(ErrorCode.NOT_FOUND, "This address does not exist.");
     }
 
-    @Override
-    protected void doGet(HttpServletRequest request, HttpServletResponse response) {
-        List<String> parts = pathParts(request);
-        if (parts.size() == 1 && parts.get(0).equals("me")) {
-            CurrentUser patient = requirePatient(request);
-            writeJson(response, 200, records.getOwnHistory(patient.userId()));
-        } else if (parts.size() == 2 && parts.get(0).equals("patient")) {
-            CurrentUser doctor = requireDoctor(request);
-            writeJson(response, 200, records.getPatientHistory(doctor.userId(), parseId(parts.get(1))));
-        } else {
-            requireToken(request);
-            throw unknownAddress();
+    /** A PDF is not JSON, so the bytes are written to the answer directly. */
+    private static void sendPdf(HttpServletResponse response, byte[] pdf) {
+        response.setContentType("application/pdf");
+        response.setHeader("Content-Disposition", "attachment; filename=\"medical-record.pdf\"");
+        response.setContentLength(pdf.length);
+        try {
+            response.getOutputStream().write(pdf);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not send the PDF", e);
         }
     }
 }
