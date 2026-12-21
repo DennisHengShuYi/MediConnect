@@ -29,6 +29,10 @@ public class RecordServlet extends JsonServlet {
 
     private final transient IMedicalRecordService records;
     private final transient IAuthService auth;
+    private CurrentUser requirePatient(HttpServletRequest request) {
+        return auth.requireRole(requireToken(request), Role.PATIENT);
+    }
+
 
     @Activate
     public RecordServlet(@Reference(name = "records") IMedicalRecordService records,
@@ -72,5 +76,20 @@ public class RecordServlet extends JsonServlet {
 
     private static MediConnectException unknownAddress() {
         return new MediConnectException(ErrorCode.NOT_FOUND, "This address does not exist.");
+    }
+
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response) {
+        List<String> parts = pathParts(request);
+        if (parts.size() == 1 && parts.get(0).equals("me")) {
+            CurrentUser patient = requirePatient(request);
+            writeJson(response, 200, records.getOwnHistory(patient.userId()));
+        } else if (parts.size() == 2 && parts.get(0).equals("patient")) {
+            CurrentUser doctor = requireDoctor(request);
+            writeJson(response, 200, records.getPatientHistory(doctor.userId(), parseId(parts.get(1))));
+        } else {
+            requireToken(request);
+            throw unknownAddress();
+        }
     }
 }

@@ -18,6 +18,7 @@ import javax.sql.DataSource;
 import com.mediconnect.api.ErrorCode;
 import com.mediconnect.api.IAppointmentService;
 import com.mediconnect.api.IMedicalRecordService;
+import com.mediconnect.api.IUserService;
 import com.mediconnect.api.MediConnectException;
 import com.mediconnect.api.dto.AppointmentDto;
 import com.mediconnect.api.dto.AppointmentStatus;
@@ -50,8 +51,9 @@ class DiagnosisServiceTest {
      * parameters (for example the user service for UC4.2), change this one method.
      */
     private static IMedicalRecordService newService(DataSource database, IAppointmentService appointments) {
-        return new MedicalRecordServiceImpl(database, appointments);
+        return new MedicalRecordServiceImpl(database, mock(IUserService.class), appointments);
     }
+
 
     @BeforeEach
     void startWithARecordWithNotes() throws SQLException {
