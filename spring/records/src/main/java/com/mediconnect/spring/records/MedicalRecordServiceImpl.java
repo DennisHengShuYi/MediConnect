@@ -14,6 +14,7 @@ import com.mediconnect.api.dto.AppointmentStatus;
 import com.mediconnect.api.dto.ConsultationRecordDto;
 import com.mediconnect.api.dto.MedicalHistoryDto;
 import com.mediconnect.api.dto.UserDto;
+import java.time.LocalDate;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -117,9 +118,16 @@ class MedicalRecordServiceImpl implements IMedicalRecordService {
         return consultation.toDto();
     }
 
+        // ---- UC4.3 Download the medical record as a PDF ----
+
     @Override
+    @Transactional(readOnly = true)  
     public byte[] exportHistoryAsPdf(Long patientId) {
-        throw notBuilt("UC4.3");
+        MedicalHistoryDto history = getOwnHistory(patientId);
+        if (history.records().isEmpty()) {
+            throw new MediConnectException(ErrorCode.NOT_FOUND, "You have no medical records to download.");
+        }
+        return HistoryPdf.create(history, LocalDate.now());
     }
 
         // ---- UC4.5 Record diagnosis ----

@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 
 /** The consultation records. Every method first checks who is asking. */
 @RestController
@@ -79,5 +81,14 @@ class RecordController {
         return records.getPatientHistory(requireDoctor(header).userId(), patientId);
     }
 
+        /** UC4.3. A patient downloads their own record as a PDF file. */
+    @GetMapping("/me/pdf")
+    ResponseEntity<byte[]> myHistoryAsPdf(@RequestHeader(HttpHeaders.AUTHORIZATION) String header) {
+        byte[] pdf = records.exportHistoryAsPdf(requirePatient(header).userId());
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"medical-record.pdf\"")
+                .body(pdf);
+    }
 
 }
