@@ -19,6 +19,7 @@ import java.util.UUID;
 import com.mediconnect.api.ErrorCode;
 import com.mediconnect.api.IAppointmentService;
 import com.mediconnect.api.IMedicalRecordService;
+import com.mediconnect.api.IUserService;
 import com.mediconnect.api.MediConnectException;
 import com.mediconnect.api.dto.AllergyDto;
 import com.mediconnect.api.dto.AllergyRequest;
@@ -63,7 +64,8 @@ class MedicalRecordServiceImplTest {
         appointments = mock(IAppointmentService.class);
         when(appointments.getAppointment(APPOINTMENT))
                 .thenReturn(appointment(APPOINTMENT, DOCTOR, AppointmentStatus.COMPLETED, COMPLETED_AT));
-        records = new MedicalRecordServiceImpl(database, appointments);
+        records = new MedicalRecordServiceImpl(database, mock(IUserService.class), appointments);
+
     }
 
     @AfterEach
@@ -102,14 +104,14 @@ class MedicalRecordServiceImplTest {
     void keepsItsDataWhenItStartsAgain() {
         AllergyDto saved = add(PATIENT, "Penicillin", AllergySeverity.SEVERE);
 
-        IMedicalRecordService restarted = new MedicalRecordServiceImpl(database, appointments);
+        IMedicalRecordService restarted = new MedicalRecordServiceImpl(database, mock(IUserService.class), appointments);
 
         assertEquals(List.of(saved), restarted.getAllergies(PATIENT));
     }
 
     @Test
     void theAllergiesWorkWithoutTheAppointmentModule() {
-        IMedicalRecordService withoutAppointments = new MedicalRecordServiceImpl(database);
+        IMedicalRecordService withoutAppointments = new MedicalRecordServiceImpl(database, mock(IUserService.class));
 
         assertEquals("Penicillin", withoutAppointments.addAllergy(PATIENT,
                 new AllergyRequest("Penicillin", AllergySeverity.MILD)).name());
