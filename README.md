@@ -353,12 +353,12 @@ Change ⬜ to ✅ when the part works and is merged into `main`.
 
 | Use case | Spring Boot | OSGi | Tests |
 |---|:---:|:---:|:---:|
-| UC4.1 Record Allergies | ✅| ⬜ | ⬜ |
-| UC4.2 View Own Record History | ⬜ | ⬜ | ⬜ |
-| UC4.3 Download Medical Record as PDF | ⬜ | ⬜ | ⬜ |
-| UC4.4 Add Consultation Notes | ⬜ | ⬜ | ⬜ |
-| UC4.5 Record Diagnosis | ⬜ | ⬜ | ⬜ |
-| UC4.6 View Patient's Past Records | ⬜ | ⬜ | ⬜ |
+| UC4.1 Record Allergies | ✅| ✅ | ✅ |
+| UC4.2 View Own Record History | ✅ | ✅ | ✅ |
+| UC4.3 Download Medical Record as PDF | ✅ | ✅ | ✅ |
+| UC4.4 Add Consultation Notes | ✅ | ✅ | ✅ |
+| UC4.5 Record Diagnosis | ✅ | ✅ | ✅ |
+| UC4.6 View Patient's Past Records | ✅ | ✅ | ✅ |
 
 ### Module 5: Prescription & Billing
 
