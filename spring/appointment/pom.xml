@@ -12,5 +12,12 @@
 	<artifactId>mediconnect-spring-appointment</artifactId>
 	<name>MediConnect Spring: Appointment Management</name>
 
-	<!-- Add libraries that only this module needs here. -->
+	<!-- In-memory database for appointment persistence tests only. -->
+	<dependencies>
+		<dependency>
+			<groupId>com.h2database</groupId>
+			<artifactId>h2</artifactId>
+			<scope>test</scope>
+		</dependency>
+	</dependencies>
 </project>
