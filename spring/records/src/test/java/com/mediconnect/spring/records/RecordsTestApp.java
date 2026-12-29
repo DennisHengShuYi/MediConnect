@@ -2,6 +2,7 @@ package com.mediconnect.spring.records;
 
 import com.mediconnect.api.IAppointmentService;
 import com.mediconnect.api.IAuthService;
+import com.mediconnect.api.IUserService;
 
 import org.mockito.Mockito;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -18,6 +19,11 @@ class RecordsTestApp {
     @Bean
     IAuthService authService() {
         return Mockito.mock(IAuthService.class);
+    }
+
+    @Bean
+    IUserService userService() {
+        return Mockito.mock(IUserService.class);
     }
 
     @Bean

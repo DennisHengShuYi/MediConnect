@@ -108,4 +108,31 @@ class RecordControllerTest {
         assertEquals(ErrorCode.FORBIDDEN, e.getCode());
         verifyNoInteractions(records);
     }
+
+    @Test
+    void aDoctorCanRecordDiagnosis() throws Exception {
+        ConsultationRecordDto diagnosed = new ConsultationRecordDto(1L, 100L, DOCTOR_ID, "Test Doctor",
+                LocalDateTime.of(2026, 12, 1, 10, 30), "Rest and fluids", "Viral pharyngitis");
+        when(records.recordDiagnosis(DOCTOR_ID, 1L, "Viral pharyngitis")).thenReturn(diagnosed);
+
+        web.perform(json(as("doctor-token", put("/api/records/1/diagnosis")), """
+                {"diagnosis": "Viral pharyngitis"}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.diagnosis").value("Viral pharyngitis"));
+
+        verify(records).recordDiagnosis(DOCTOR_ID, 1L, "Viral pharyngitis");
+    }
+
+    @Test
+    void aPatientCannotRecordDiagnosis() {
+        MediConnectException e = assertInstanceOf(MediConnectException.class,
+                assertThrows(Exception.class, () -> web.perform(
+                        json(as("patient-token", put("/api/records/1/diagnosis")),
+                                "{\"diagnosis\": \"Viral pharyngitis\"}"))).getCause());
+
+        assertEquals(ErrorCode.FORBIDDEN, e.getCode());
+        verifyNoInteractions(records);
+    }
+
 }

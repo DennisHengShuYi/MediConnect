@@ -7,6 +7,7 @@ import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
 import java.sql.Statement;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import javax.sql.DataSource;
@@ -14,6 +15,7 @@ import javax.sql.DataSource;
 import com.mediconnect.api.ErrorCode;
 import com.mediconnect.api.IAppointmentService;
 import com.mediconnect.api.IMedicalRecordService;
+import com.mediconnect.api.IUserService;
 import com.mediconnect.api.MediConnectException;
 import com.mediconnect.api.dto.AllergyDto;
 import com.mediconnect.api.dto.AllergyRequest;
@@ -22,6 +24,7 @@ import com.mediconnect.api.dto.AppointmentDto;
 import com.mediconnect.api.dto.AppointmentStatus;
 import com.mediconnect.api.dto.ConsultationRecordDto;
 import com.mediconnect.api.dto.MedicalHistoryDto;
+import com.mediconnect.api.dto.UserDto;
 
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
@@ -58,6 +61,7 @@ public class MedicalRecordServiceImpl implements IMedicalRecordService {
             )""");
 
     private final DataSource database;
+    private final IUserService users;
 
     /**
      * The Appointment module is not built yet. A normal reference would keep this whole component waiting for it,
@@ -69,18 +73,22 @@ public class MedicalRecordServiceImpl implements IMedicalRecordService {
             policy = ReferencePolicy.DYNAMIC)
     private volatile IAppointmentService appointments;
 
-    /** Karaf passes in the shared database, and creates the tables when the module starts. */
+    /** Karaf passes in the shared database and user service, and creates the tables when the module starts. */
     @Activate
-    public MedicalRecordServiceImpl(@Reference(name = "database", target = "(osgi.jndi.service.name=mediconnect)")
-            DataSource database) {
+    public MedicalRecordServiceImpl(
+            @Reference(name = "database", target = "(osgi.jndi.service.name=mediconnect)") DataSource database,
+            @Reference(name = "users") IUserService users) {
         this.database = database;
+        this.users = users;
         createTables();
     }
 
-    /** For tests, which pass in the appointment service. Karaf uses the constructor above. */
-    MedicalRecordServiceImpl(DataSource database, IAppointmentService appointments) {
-        this(database);
+    /** For tests that pass in both the user service and appointment service. Karaf uses the @Activate constructor. */
+    MedicalRecordServiceImpl(DataSource database, IUserService users, IAppointmentService appointments) {
+        this.database = database;
+        this.users = users;
         this.appointments = appointments;
+        createTables();
     }
 
     private void createTables() {
@@ -209,29 +217,85 @@ public class MedicalRecordServiceImpl implements IMedicalRecordService {
         }
     }
 
-    // ---- Not built yet. Replace each one with the real code, one use case at a time. ----
+    // ---- UC4.2 View own record history ----
 
     @Override
     public MedicalHistoryDto getOwnHistory(Long patientId) {
-        throw notBuilt("UC4.2");
+        return historyOf(patientId);
     }
 
-    @Override
-    public byte[] exportHistoryAsPdf(Long patientId) {
-        throw notBuilt("UC4.3");
-    }
+    // ---- UC4.5 Record diagnosis ----
 
     @Override
     public ConsultationRecordDto recordDiagnosis(Long doctorId, Long recordId, String diagnosis) {
-        throw notBuilt("UC4.5");
+        String value = RecordRules.requireDiagnosis(diagnosis);
+        try (Connection connection = database.getConnection()) {
+            ConsultationRecordDto existing = findRecord(connection, recordId);
+            if (!doctorId.equals(existing.doctorId())) {
+                throw new MediConnectException(ErrorCode.FORBIDDEN, "This is not your record.");
+            }
+            try (PreparedStatement statement = connection
+                    .prepareStatement("UPDATE consultation_record SET diagnosis = ? WHERE id = ?")) {
+                bind(statement, value, recordId);
+                statement.executeUpdate();
+            }
+            return new ConsultationRecordDto(existing.id(), existing.appointmentId(), existing.doctorId(),
+                    existing.doctorName(), existing.consultedAt(), existing.notes(), value);
+        } catch (SQLException e) {
+            throw new IllegalStateException("Could not save the diagnosis", e);
+        }
     }
+
+    // ---- UC4.6 View a patient's past records ----
 
     @Override
     public MedicalHistoryDto getPatientHistory(Long doctorId, Long patientId) {
-        throw notBuilt("UC4.6");
+        if (patientId == null) {
+            throw RecordRules.invalid("Please choose the patient.");
+        }
+        IAppointmentService service = appointments;
+        if (service == null) {
+            throw new IllegalStateException("The Appointment module is not available.");
+        }
+        if (!service.hasAppointment(doctorId, patientId)) {
+            throw new MediConnectException(ErrorCode.FORBIDDEN, "You do not have an appointment with this patient.");
+        }
+        return historyOf(patientId);
+    }
+
+    // ---- UC4.3 Download the medical record as a PDF ----
+
+    @Override
+    public byte[] exportHistoryAsPdf(Long patientId) {
+        MedicalHistoryDto history = getOwnHistory(patientId);
+        if (history.records().isEmpty()) {
+            throw new MediConnectException(ErrorCode.NOT_FOUND, "You have no medical records to download.");
+        }
+        return HistoryPdf.create(history, LocalDate.now());
     }
 
     // ---- helpers ----
+
+    private MedicalHistoryDto historyOf(Long patientId) {
+        UserDto patient = users.getUser(patientId);
+        List<AllergyDto> patientAllergies = getAllergies(patientId);
+        String sql = """
+                SELECT id, appointment_id, doctor_id, doctor_name, consulted_at, notes, diagnosis
+                FROM consultation_record WHERE patient_id = ? ORDER BY consulted_at DESC, id DESC""";
+        try (Connection connection = database.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            bind(statement, patientId);
+            try (ResultSet rows = statement.executeQuery()) {
+                List<ConsultationRecordDto> history = new ArrayList<>();
+                while (rows.next()) {
+                    history.add(toConsultation(rows));
+                }
+                return new MedicalHistoryDto(patientId, patient.name(), patientAllergies, List.copyOf(history));
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Could not read the history", e);
+        }
+    }
 
     /** Asks the Appointment module. It fails with NOT_FOUND itself when the appointment does not exist. */
     private AppointmentDto findAppointment(Long appointmentId) {
@@ -256,12 +320,16 @@ public class MedicalRecordServiceImpl implements IMedicalRecordService {
                 if (!rows.next()) {
                     throw new MediConnectException(ErrorCode.NOT_FOUND, "This record does not exist.");
                 }
-                return new ConsultationRecordDto(rows.getLong("id"), rows.getLong("appointment_id"),
-                        rows.getLong("doctor_id"), rows.getString("doctor_name"),
-                        rows.getObject("consulted_at", LocalDateTime.class), rows.getString("notes"),
-                        rows.getString("diagnosis"));
+                return toConsultation(rows);
             }
         }
+    }
+
+    private static ConsultationRecordDto toConsultation(ResultSet rows) throws SQLException {
+        return new ConsultationRecordDto(rows.getLong("id"), rows.getLong("appointment_id"),
+                rows.getLong("doctor_id"), rows.getString("doctor_name"),
+                rows.getObject("consulted_at", LocalDateTime.class), rows.getString("notes"),
+                rows.getString("diagnosis"));
     }
 
     /** Always pass values with "?", never by joining text into the SQL. */

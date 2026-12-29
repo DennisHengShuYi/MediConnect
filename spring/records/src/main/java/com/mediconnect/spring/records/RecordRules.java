@@ -47,6 +47,19 @@ final class RecordRules {
         return notes;
     }
 
+        /** The diagnosis without leading or trailing spaces. */
+    static String requireDiagnosis(String value) {
+        if (value == null || value.isBlank()) {
+            throw invalid("Please enter the diagnosis.");
+        }
+        String diagnosis = value.strip();
+        if (diagnosis.length() > DIAGNOSIS_LENGTH) {
+            throw invalid("The diagnosis is too long. Use at most " + DIAGNOSIS_LENGTH + " characters.");
+        }
+        return diagnosis;
+    }
+
+
     static MediConnectException invalid(String message) {
         return new MediConnectException(ErrorCode.VALIDATION, message);
     }
