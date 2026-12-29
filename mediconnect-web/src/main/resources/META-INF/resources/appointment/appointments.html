@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+  <title>Appointments | MediConnect</title>
+  <link rel="icon" href="/shared/logo.svg">
+  <link rel="stylesheet" href="/shared/style.css">
+  <script type="module" src="/appointment/appointments.js"></script>
+</head>
+<body>
+  <main hidden>
+    <h1>Appointments</h1>
+    <section id="booking" hidden>
+      <h2>Book appointment</h2>
+      <form id="book" novalidate>
+        <div class="field">
+          <label for="doctor">Doctor</label>
+          <select id="doctor" name="doctorId" required><option value="">Select doctor</option></select>
+        </div>
+        <div class="field">
+          <label for="booking-date">Date</label>
+          <input type="date" id="booking-date" name="date" required>
+        </div>
+        <button type="button" id="find-slots">Find available times</button>
+        <div class="field">
+          <label for="slot">Available time</label>
+          <select id="slot" name="startTime" required><option value="">Find available times first</option></select>
+        </div>
+        <div class="field">
+          <label for="reason">Reason for consultation</label>
+          <textarea id="reason" name="reason" maxlength="500" required></textarea>
+        </div>
+        <button>Book appointment</button>
+      </form>
+    </section>
+    <h2>Appointment history</h2>
+    <div class="toolbar">
+      <form class="search" id="filter" novalidate>
+        <div class="field">
+          <label for="status">Status</label>
+          <select id="status" name="status">
+            <option value="">All</option><option value="BOOKED">Booked</option>
+            <option value="COMPLETED">Completed</option><option value="CANCELLED">Cancelled</option>
+            <option value="NO_SHOW">No show</option>
+          </select>
+        </div>
+        <div class="field" id="doctor-date" hidden>
+          <label for="history-date">Date</label><input type="date" id="history-date" name="date">
+        </div>
+        <button>Filter</button>
+      </form>
+    </div>
+    <div id="history" class="table"></div>
+    <dialog id="reschedule">
+      <form id="reschedule-form" novalidate>
+        <h2>Reschedule appointment</h2>
+        <div class="field"><label for="new-date">New date</label><input type="date" id="new-date" name="date" required></div>
+        <button type="button" id="new-slots">Find available times</button>
+        <div class="field"><label for="new-time">New time</label><select id="new-time" name="startTime" required><option value="">Select a time</option></select></div>
+        <button>Save new time</button>
+        <button type="button" id="close-dialog" class="quiet">Cancel</button>
+      </form>
+    </dialog>
+  </main>
+</body>
+</html>

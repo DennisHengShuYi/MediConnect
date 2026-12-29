@@ -29,4 +29,17 @@ export const MENU = [
     roles: ['PATIENT', 'DOCTOR', 'ADMIN'],
     about: 'Change your name and contact details.',
   },
+  // Module 3: Appointment Management
+  {
+    label: 'Appointments',
+    address: '/appointment/appointments.html',
+    roles: ['PATIENT', 'DOCTOR'],
+    about: 'Book or manage appointments and join a simulated consultation.',
+  },
+  {
+    label: 'Notifications',
+    address: '/appointment/notifications.html',
+    roles: ['PATIENT'],
+    about: 'Read appointment reminders and rescheduling notices.',
+  },
 ];
