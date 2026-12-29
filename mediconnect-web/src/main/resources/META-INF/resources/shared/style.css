@@ -204,6 +204,20 @@ main {
 
 /* Building blocks. */
 
+.stack {
+  display: grid;
+  gap: 18px;
+}
+
+/* For a page with a wide table, such as Manage doctors. */
+main.wide {
+  max-width: 1320px;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
 .card {
   display: grid;
   gap: 18px;
@@ -431,6 +445,7 @@ button.danger {
   color: var(--muted);
   font-size: 0.875rem;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .badge[data-kind="good"] {

@@ -287,7 +287,7 @@ export function showTable(place, rows, columns, whenEmpty) {
 
 const GOOD = ['ACTIVE'];
 const WAITING = ['PENDING'];
-const BAD = ['REJECTED', 'DEACTIVATED'];
+const BAD = ['REJECTED', 'DEACTIVATED', 'REMOVED'];
 
 /** A coloured label for a status. Add the status of your module to one of the lists above. */
 export function badge(status) {
