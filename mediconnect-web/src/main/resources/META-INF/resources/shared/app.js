@@ -19,7 +19,7 @@ const HOME = '/home.html';
  *   const doctors = await api('GET', '/api/doctors');
  *   await api('POST', '/api/doctors/7/leaves', { startDate: '2026-12-14' });
  */
-export async function api(method, address, body) {
+export async function api(method, address, body, { download = false } = {}) {
   const token = sessionStorage.getItem(TOKEN);
   const headers = {};
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -31,7 +31,10 @@ export async function api(method, address, body) {
   } catch {
     throw new Error('MediConnect cannot be reached. Check that it is running, then try again.');
   }
-  if (response.ok) return response.status === 204 ? null : response.json();
+  if (response.ok) {
+    if (response.status === 204) return null;
+    return download ? response.blob() : response.json();
+  }
 
   const problem = await response.json().catch(() => ({}));
   if (response.status === 401 && token) {
