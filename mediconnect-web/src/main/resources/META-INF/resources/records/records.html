@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+  <title>Medical records | MediConnect</title>
+  <link rel="icon" href="/shared/logo.svg">
+  <link rel="stylesheet" href="/shared/style.css">
+  <link rel="stylesheet" href="/records/records.css">
+  <script type="module" src="/records/records.js"></script>
+</head>
+<body>
+  <main hidden>
+    <h1>Medical records</h1>
+    <section id="patient-actions" hidden>
+      <h2>Add an allergy</h2>
+      <form id="add-allergy" novalidate>
+        <div class="field">
+          <label for="allergy-name">Allergy name</label>
+          <input id="allergy-name" name="name" maxlength="100" required>
+        </div>
+        <div class="field">
+          <label for="severity">Severity</label>
+          <select id="severity" name="severity" required>
+            <option value="">Select severity</option>
+            <option value="MILD">Mild</option>
+            <option value="MODERATE">Moderate</option>
+            <option value="SEVERE">Severe</option>
+          </select>
+        </div>
+        <button type="submit">Add allergy</button>
+      </form>
+      <button type="button" id="download-pdf" class="quiet" disabled>Download history PDF</button>
+    </section>
+    <section id="doctor-actions" hidden>
+      <h2>Choose a patient</h2>
+      <form id="view-patient" novalidate>
+        <div class="field">
+          <label for="patient">Patient</label>
+          <select id="patient" name="patientId" required disabled>
+            <option value="">Select patient</option>
+          </select>
+        </div>
+        <button type="submit" id="view-history" disabled>View history</button>
+      </form>
+      <form id="add-notes" novalidate hidden>
+        <h2>Add consultation notes</h2>
+        <div class="field">
+          <label for="appointment">Completed appointment</label>
+          <select id="appointment" name="appointmentId" required></select>
+        </div>
+        <div class="field">
+          <label for="notes">Consultation notes</label>
+          <textarea id="notes" name="notes" rows="4" maxlength="5000" required></textarea>
+        </div>
+        <button type="submit">Save notes</button>
+      </form>
+    </section>
+    <section id="history" hidden>
+      <h2 id="history-title">Medical history</h2>
+      <h3>Allergies</h3>
+      <div id="allergies"></div>
+      <h3>Consultations</h3>
+      <div id="consultations" class="table"></div>
+    </section>
+  </main>
+  <dialog id="notes-dialog">
+    <form novalidate>
+      <h2>Edit consultation notes</h2>
+      <div class="field">
+        <label for="edit-notes">Consultation notes</label>
+        <textarea id="edit-notes" name="notes" rows="6" maxlength="5000" required></textarea>
+      </div>
+      <button type="submit">Save changes</button>
+      <button type="button" class="quiet" data-cancel>Cancel</button>
+    </form>
+  </dialog>
+  <dialog id="diagnosis-dialog">
+    <form novalidate>
+      <h2>Record diagnosis</h2>
+      <div class="field">
+        <label for="diagnosis">Diagnosis</label>
+        <textarea id="diagnosis" name="diagnosis" rows="4" maxlength="1000" required></textarea>
+      </div>
+      <button type="submit">Save diagnosis</button>
+      <button type="button" class="quiet" data-cancel>Cancel</button>
+    </form>
+  </dialog>
+</body>
+</html>

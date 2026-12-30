@@ -69,4 +69,12 @@ export const MENU = [
     roles: ['PATIENT'],
     about: 'Read appointment reminders and rescheduling notices.',
   },
+
+  // Module 4: Medical Records
+  {
+    label: 'Medical records',
+    address: '/records/records.html',
+    roles: ['PATIENT', 'DOCTOR'],
+    about: 'Manage allergies and view consultation records.',
+  },
 ];

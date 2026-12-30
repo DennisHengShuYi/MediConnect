@@ -643,3 +643,94 @@ dialog::backdrop {
     padding: 18px 16px;
   }
 }
+
+#consultations td[data-label="Notes"] {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 721px) {
+  #consultations table {
+    width: 100%;
+    table-layout: fixed;
+  }
+
+  #consultations th,
+  #consultations td {
+    box-sizing: border-box;
+    vertical-align: top;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  #consultations th:nth-child(1) {
+    width: 13%;
+  }
+
+  #consultations th:nth-child(2) {
+    width: 11%;
+  }
+
+  #consultations th:nth-child(3) {
+    width: 43%;
+  }
+
+  #consultations th:nth-child(4) {
+    width: 16%;
+  }
+
+  #consultations th:nth-child(5) {
+    width: 17%;
+    text-align: center;
+  }
+
+  #consultations table:not(:has(th:nth-child(5))) th:nth-child(3) {
+    width: 60%;
+  }
+
+  #consultations td[data-label="Action"] {
+    vertical-align: top;
+    text-align: center;
+  }
+
+  #consultations td[data-label="Action"] > div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  #consultations td[data-label="Action"] button {
+    max-width: 100%;
+    white-space: normal;
+  }
+}
+
+#consultations.table,
+#consultations.table tr {
+  background: transparent;
+}
+
+#consultations.table {
+  border: 0;
+  border-radius: 0;
+}
+
+#consultations th:nth-child(5),
+#consultations td[data-label="Action"] {
+  text-align: left;
+  vertical-align: top;
+}
+
+#consultations td[data-label="Action"] > div.record-actions {
+  align-items: flex-start;
+}
+
+#consultations td[data-label="Action"] button {
+  text-align: left;
+  background: transparent;
+}
+
+#consultations td[data-label="Action"] button:hover {
+  background: var(--surface);
+}
