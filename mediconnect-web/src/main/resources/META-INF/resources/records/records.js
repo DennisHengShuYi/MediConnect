@@ -165,14 +165,45 @@ if (isPatient) {
   });
 
   onSubmit(addNotes, async (values) => {
-    await api('POST', '/api/records', {
-      appointmentId: Number(values.appointmentId),
-      notes: values.notes,
+      const diagnosis = values.diagnosis.trim();
+      const record = await api('POST', '/api/records', {
+        appointmentId: Number(values.appointmentId),
+        notes: values.notes,
+      });
+
+      addNotes.reset();
+      addNotes.hidden = true;
+
+      let diagnosisError;
+      if (diagnosis) {
+        try {
+          await api('PUT', '/api/records/' + record.id + '/diagnosis', { diagnosis });
+        } catch (error) {
+          diagnosisError = error;
+        }
+      }
+
+      try {
+        await refreshHistory();
+      } catch (error) {
+        const message = diagnosisError
+          ? 'Notes were saved. Reopen the patient’s history to retry the diagnosis.'
+          : 'The consultation was saved. Reopen the patient’s history to refresh it.';
+        reportError(new Error(message + ' ' + error.message));
+        return;
+      }
+
+      if (diagnosisError) {
+        reportError(new Error(
+          'Notes were saved. Use Add diagnosis or Change diagnosis to retry. ' + diagnosisError.message
+        ));
+        return;
+      }
+
+      showSuccess(diagnosis
+        ? 'Consultation notes and diagnosis saved.'
+        : 'Consultation notes saved.');
     });
-    addNotes.reset();
-    await refreshHistory();
-    showSuccess('Consultation notes saved.');
-  });
 
   try {
     appointments = await api('GET', '/api/appointments');
